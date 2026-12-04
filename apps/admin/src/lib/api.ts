@@ -28,6 +28,10 @@ export type Product = {
   mediaIds: string[];
   shortDescription: string | null;
   description: string | null;
+  occasion: string | null;
+  material: string | null;
+  cutStyle: string | null;
+  recommendationReady: boolean;
   tags: string[];
   seo: { title: string | null; description: string | null };
   updatedAt: string;
@@ -37,6 +41,7 @@ export type Variant = {
   id: string;
   sku: string;
   color: string;
+  normalizedColor: string | null;
   size: string;
   price: number;
   compareAtPrice: number | null;
@@ -284,6 +289,9 @@ export const adminApi = {
     name: string;
     categoryIds: string[];
     coverMediaId?: string;
+    occasion?: string | null;
+    material?: string | null;
+    cutStyle?: string | null;
   }) =>
     api<Product>("/admin/products", {
       method: "POST",
@@ -298,6 +306,9 @@ export const adminApi = {
       description: string | null;
       categoryIds: string[];
       status: string;
+      occasion?: string | null;
+      material?: string | null;
+      cutStyle?: string | null;
       tags: string[];
       coverMediaId: string | null;
       mediaIds: string[];
@@ -317,6 +328,7 @@ export const adminApi = {
     input: {
       sku: string;
       color: string;
+      normalizedColor?: string | null;
       colorCode?: string | null;
       size: string;
       price: number;
@@ -335,6 +347,7 @@ export const adminApi = {
     input: Partial<{
       sku: string;
       color: string;
+      normalizedColor: string | null;
       colorCode: string | null;
       size: string;
       price: number;

@@ -19,6 +19,7 @@ export type ProductVariant = {
   id: string;
   sku: string;
   color: string;
+  normalizedColor: string | null;
   colorCode: string | null;
   size: string;
   price: number;
@@ -34,6 +35,10 @@ export type Product = {
   name: string;
   shortDescription: string | null;
   description: string | null;
+  occasion: "casual" | "work" | "formal" | "party" | "travel" | "active" | null;
+  material: "cotton" | "linen" | "silk" | "wool" | "polyester" | "denim" | "leather" | "viscose" | "modal" | null;
+  cutStyle: "regular" | "relaxed" | "slim" | "oversized" | "straight" | "a-line" | "bodycon" | null;
+  recommendationReady: boolean;
   categoryIds: string[];
   /**
    * Present on the current public API. Optional while cached responses from a

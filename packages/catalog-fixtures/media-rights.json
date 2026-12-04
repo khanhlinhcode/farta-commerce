@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "description": "Governed metadata examples; these records are not stakeholder-owned campaign photography.",
+  "records": [
+    {
+      "assetKey": "owned-placeholder-tee",
+      "sourceUrl": "https://assets.example.invalid/farta/catalog/owned-placeholder-tee.png",
+      "provider": "OWNED",
+      "creator": "FARTA catalog team",
+      "license": "FARTA-owned internal asset",
+      "attributionUrl": "https://assets.example.invalid/farta/catalog/owned-placeholder-tee.png",
+      "hotlinkAllowed": false,
+      "downloadAllowed": false,
+      "reviewer": "catalog-rights-review"
+    },
+    {
+      "assetKey": "unsplash-example-01",
+      "sourceUrl": "https://images.unsplash.com/photo-1529139574466-a303027c1d8b",
+      "provider": "UNSPLASH",
+      "creator": "Unsplash contributor; verify the asset page before import",
+      "license": "Unsplash License",
+      "attributionUrl": "https://unsplash.com/license",
+      "hotlinkAllowed": true,
+      "downloadAllowed": true,
+      "reviewer": "catalog-rights-review"
+    }
+  ]
+}

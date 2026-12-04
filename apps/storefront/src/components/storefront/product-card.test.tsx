@@ -38,6 +38,10 @@ function product(variants: Product["variants"]): Product {
     name: "FARTA Tee",
     shortDescription: null,
     description: null,
+    occasion: null,
+    material: null,
+    cutStyle: null,
+    recommendationReady: false,
     categoryIds: ["category-1"],
     categories: [{ id: "category-1", slug: "tees", name: "Tees" }],
     coverMedia: {
@@ -77,6 +81,7 @@ function variant(
     id,
     sku: id,
     color,
+    normalizedColor: null,
     colorCode: color === "Đen" ? "#111111" : "#eee4d2",
     size: "M",
     price,

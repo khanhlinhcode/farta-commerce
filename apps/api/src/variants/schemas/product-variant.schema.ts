@@ -6,6 +6,7 @@ import {
   VARIANT_STATUSES,
   type VariantStatus,
 } from "../../catalog/catalog.constants";
+import type { CatalogNormalizedColor } from "../../catalog/catalog-attributes";
 
 @Schema({ collection: "product_variants", strict: "throw", timestamps: true })
 export class ProductVariant {
@@ -23,6 +24,9 @@ export class ProductVariant {
 
   @Prop({ required: true, type: String, trim: true, maxlength: 80 })
   color!: string;
+
+  @Prop({ type: String, default: null, enum: ["black", "white", "cream", "beige", "gray", "navy", "blue", "green", "brown", "red", "pink", "yellow", "orange", "purple"] })
+  normalizedColor!: CatalogNormalizedColor | null;
 
   @Prop({ type: String, default: null, maxlength: 20 })
   colorCode!: string | null;

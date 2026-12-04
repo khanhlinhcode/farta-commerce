@@ -27,6 +27,16 @@ export type TrustedStagingMediaInput = {
   bytes: number;
   originalFilename: string;
   altText: string;
+  rights?: {
+    sourceUrl: string;
+    provider: "OWNED" | "UNSPLASH";
+    creator: string;
+    license: string;
+    attributionUrl: string;
+    hotlinkAllowed: boolean;
+    downloadAllowed: boolean;
+    reviewer: string;
+  } | null;
 };
 
 @Injectable()
@@ -114,6 +124,7 @@ export class MediaService {
             : null,
         originalFilename,
         altText: input.altText?.trim() || null,
+        rights: input.rights ?? null,
         createdBy: objectId(actor.userId),
         archivedAt: null,
       });
@@ -303,6 +314,18 @@ export class MediaService {
       durationSeconds: asset.durationSeconds ?? null,
       originalFilename: asset.originalFilename,
       altText: asset.altText,
+      rights: asset.rights
+        ? {
+            sourceUrl: asset.rights.sourceUrl,
+            provider: asset.rights.provider,
+            creator: asset.rights.creator,
+            license: asset.rights.license,
+            attributionUrl: asset.rights.attributionUrl,
+            hotlinkAllowed: asset.rights.hotlinkAllowed,
+            downloadAllowed: asset.rights.downloadAllowed,
+            reviewer: asset.rights.reviewer,
+          }
+        : null,
       createdAt: asset.createdAt.toISOString(),
     };
   }

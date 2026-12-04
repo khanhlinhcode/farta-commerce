@@ -40,6 +40,9 @@ export function ProductDetailPage() {
       coverMediaId: "",
       shortDescription: "",
       description: "",
+      occasion: undefined,
+      material: undefined,
+      cutStyle: undefined,
       tags: "",
       seoTitle: "",
       seoDescription: "",
@@ -54,6 +57,9 @@ export function ProductDetailPage() {
       coverMediaId: product.data.coverMediaId ?? "",
       shortDescription: product.data.shortDescription ?? "",
       description: product.data.description ?? "",
+      occasion: product.data.occasion ?? undefined,
+      material: product.data.material ?? undefined,
+      cutStyle: product.data.cutStyle ?? undefined,
       tags: product.data.tags.join(", "),
       seoTitle: product.data.seo.title ?? "",
       seoDescription: product.data.seo.description ?? "",
@@ -68,6 +74,9 @@ export function ProductDetailPage() {
         coverMediaId: value.coverMediaId || null,
         shortDescription: value.shortDescription || null,
         description: value.description || null,
+        occasion: value.occasion || null,
+        material: value.material || null,
+        cutStyle: value.cutStyle || null,
         tags: (value.tags ?? "")
           .split(",")
           .map((tag) => tag.trim())
@@ -160,6 +169,46 @@ export function ProductDetailPage() {
                 </label>
               ))}
             </fieldset>
+            <label>
+              Dịp mặc
+              <select {...productForm.register("occasion")}>
+                <option value="">Chưa xác định</option>
+                <option value="casual">Hằng ngày</option>
+                <option value="work">Công sở</option>
+                <option value="formal">Trang trọng</option>
+                <option value="party">Tiệc</option>
+                <option value="travel">Du lịch</option>
+                <option value="active">Vận động</option>
+              </select>
+            </label>
+            <label>
+              Chất liệu
+              <select {...productForm.register("material")}>
+                <option value="">Chưa xác định</option>
+                <option value="cotton">Cotton</option>
+                <option value="linen">Linen</option>
+                <option value="silk">Silk</option>
+                <option value="wool">Wool</option>
+                <option value="polyester">Polyester</option>
+                <option value="denim">Denim</option>
+                <option value="leather">Leather</option>
+                <option value="viscose">Viscose</option>
+                <option value="modal">Modal</option>
+              </select>
+            </label>
+            <label>
+              Dáng
+              <select {...productForm.register("cutStyle")}>
+                <option value="">Chưa xác định</option>
+                <option value="regular">Regular</option>
+                <option value="relaxed">Relaxed</option>
+                <option value="slim">Slim</option>
+                <option value="oversized">Oversized</option>
+                <option value="straight">Straight</option>
+                <option value="a-line">A-line</option>
+                <option value="bodycon">Bodycon</option>
+              </select>
+            </label>
             <label>
               Trạng thái
               <select {...productForm.register("status")}>

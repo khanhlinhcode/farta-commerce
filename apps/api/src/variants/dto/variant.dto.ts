@@ -19,6 +19,9 @@ import {
   VARIANT_STATUSES,
   type VariantStatus,
 } from "../../catalog/catalog.constants";
+import {
+  IsNormalizedCatalogColor,
+} from "../../catalog/catalog-attributes";
 
 export class CreateVariantDto {
   @IsString()
@@ -26,6 +29,7 @@ export class CreateVariantDto {
   @MaxLength(80)
   sku!: string;
   @IsString() @MinLength(1) @MaxLength(80) color!: string;
+  @IsOptional() @IsNormalizedCatalogColor() normalizedColor?: string | null;
   @IsOptional() @IsHexColor() colorCode?: string | null;
   @IsString() @MinLength(1) @MaxLength(40) size!: string;
   @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER) price!: number;

@@ -22,6 +22,12 @@ import {
   type AvailabilityStatus,
   type CatalogStatus,
 } from "../../catalog/catalog.constants";
+import {
+  CATALOG_CUT_STYLES,
+  CATALOG_MATERIALS,
+  CATALOG_OCCASIONS,
+  IsCatalogEnum,
+} from "../../catalog/catalog-attributes";
 
 export class ProductSeoDto {
   @IsOptional() @IsString() @MaxLength(70) title?: string | null;
@@ -37,6 +43,9 @@ export class CreateProductDto {
   slug?: string;
   @IsOptional() @IsString() @MaxLength(500) shortDescription?: string | null;
   @IsOptional() @IsString() @MaxLength(10_000) description?: string | null;
+  @IsOptional() @IsCatalogEnum(CATALOG_OCCASIONS) occasion?: string | null;
+  @IsOptional() @IsCatalogEnum(CATALOG_MATERIALS) material?: string | null;
+  @IsOptional() @IsCatalogEnum(CATALOG_CUT_STYLES) cutStyle?: string | null;
   @IsArray()
   @ArrayUnique()
   @ArrayMaxSize(10)
@@ -72,6 +81,9 @@ export class UpdateProductDto {
   slug?: string;
   @IsOptional() @IsString() @MaxLength(500) shortDescription?: string | null;
   @IsOptional() @IsString() @MaxLength(10_000) description?: string | null;
+  @IsOptional() @IsCatalogEnum(CATALOG_OCCASIONS) occasion?: string | null;
+  @IsOptional() @IsCatalogEnum(CATALOG_MATERIALS) material?: string | null;
+  @IsOptional() @IsCatalogEnum(CATALOG_CUT_STYLES) cutStyle?: string | null;
   @IsOptional()
   @IsArray()
   @ArrayUnique()

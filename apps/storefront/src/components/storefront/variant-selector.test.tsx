@@ -16,6 +16,7 @@ const variant = (
   id,
   sku: `FAR-${id}`,
   color,
+  normalizedColor: null,
   colorCode: null,
   size,
   price,

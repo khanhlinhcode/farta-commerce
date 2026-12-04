@@ -46,6 +46,7 @@ function variant(
     id,
     sku: `FAR-${id}`,
     color,
+    normalizedColor: null,
     colorCode: color === "Kem" ? "#E8E0D1" : "#171717",
     size,
     price: color === "Kem" ? 229_000 : 199_000,
