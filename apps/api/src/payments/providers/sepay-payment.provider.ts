@@ -20,6 +20,7 @@ export class SePayPaymentProvider extends PaymentProvider {
   private readonly accountHolder: string;
   private readonly webhookSecret: string;
   private readonly toleranceSeconds: number;
+  private readonly paymentCodePrefix: string;
 
   constructor(@Inject(ConfigService) config: ConfigService<Environment, true>) {
     super();
@@ -29,6 +30,9 @@ export class SePayPaymentProvider extends PaymentProvider {
     this.accountHolder = config.get("SEPAY_ACCOUNT_HOLDER", { infer: true });
     this.webhookSecret = config.get("SEPAY_WEBHOOK_SECRET", { infer: true });
     this.toleranceSeconds = config.get("SEPAY_WEBHOOK_TOLERANCE_SECONDS", {
+      infer: true,
+    });
+    this.paymentCodePrefix = config.get("SEPAY_PAYMENT_CODE_PREFIX", {
       infer: true,
     });
   }
@@ -116,19 +120,24 @@ export class SePayPaymentProvider extends PaymentProvider {
       transferType: payload.transferType,
       amount: payload.transferAmount,
       currency: "VND",
+      bankName: payload.gateway.trim(),
       accountNumber: payload.accountNumber.trim(),
-      referenceCode: payload.referenceCode,
+      referenceCode: payload.referenceCode.trim(),
       occurredAt: payload.transactionDate,
       payloadHash: createHash("sha256").update(rawBody).digest("hex"),
       safeSummary: {
-        gateway: payload.gateway,
-        accountSuffix: payload.accountNumber.slice(-4),
+        gateway: payload.gateway.trim(),
+        accountSuffix: payload.accountNumber.trim().slice(-4),
         transferType: payload.transferType,
         amount: payload.transferAmount,
         referenceCode: payload.referenceCode,
         occurredAt: payload.transactionDate,
       },
     };
+  }
+
+  expectedBankName(): string {
+    return this.bankName;
   }
 
   expectedAccountNumber(): string {

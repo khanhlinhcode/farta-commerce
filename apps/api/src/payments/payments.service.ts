@@ -637,6 +637,9 @@ export class PaymentsService {
     order: OrderDocument,
   ): string | null {
     if (event.transferType !== "in") return "PAYMENT_DIRECTION_MISMATCH";
+    if (event.bankName !== this.sepayProvider.expectedBankName()) {
+      return "PAYMENT_BANK_MISMATCH";
+    }
     if (event.accountNumber !== this.sepayProvider.expectedAccountNumber()) {
       return "PAYMENT_ACCOUNT_MISMATCH";
     }

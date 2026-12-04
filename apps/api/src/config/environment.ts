@@ -198,7 +198,15 @@ const environmentSchema = z
       .default("false")
       .transform((value) => value === "true"),
     SEPAY_BANK_NAME: z.string().trim().max(80).default(""),
-    SEPAY_ACCOUNT_NUMBER: z.string().trim().max(80).default(""),
+    SEPAY_ACCOUNT_NUMBER: z
+      .string()
+      .trim()
+      .regex(
+        /^[0-9]{6,34}$/,
+        "SePay account number must contain 6 to 34 digits.",
+      )
+      .or(z.literal(""))
+      .default(""),
     SEPAY_ACCOUNT_HOLDER: z.string().trim().max(160).default(""),
     SEPAY_WEBHOOK_SECRET: z.string().default(""),
     SEPAY_WEBHOOK_TOLERANCE_SECONDS: z.coerce

@@ -79,6 +79,16 @@ describe("environment validation", () => {
     expect(() =>
       validateEnvironment({
         ...valid,
+        SEPAY_ENABLED: "true",
+        SEPAY_BANK_NAME: "TestBank",
+        SEPAY_ACCOUNT_NUMBER: "123",
+        SEPAY_ACCOUNT_HOLDER: "FARTA TEST",
+        SEPAY_WEBHOOK_SECRET: "s".repeat(32),
+      }),
+    ).toThrow("SEPAY_ACCOUNT_NUMBER");
+    expect(() =>
+      validateEnvironment({
+        ...valid,
         SEPAY_DEPOSIT_MODE: "PERCENTAGE",
         SEPAY_DEPOSIT_BASIS_POINTS: "3000",
       }),
