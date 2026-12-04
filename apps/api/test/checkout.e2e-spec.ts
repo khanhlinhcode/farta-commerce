@@ -305,6 +305,33 @@ describe("Phase 4B checkout, reservation, order and COD", () => {
     ).toBe(1);
   });
 
+  it("rejects checkout for an expired cart without reviving it", async () => {
+    const { agent, preview } = await guestCart(expiryVariantId);
+    const carts = await mongo.db?.collection("carts");
+    const cart = await carts?.findOne({
+      ownerType: "GUEST",
+      "items.variantId": new Types.ObjectId(expiryVariantId),
+    });
+    expect(cart).toBeTruthy();
+    if (!cart) throw new Error("Expired-cart fixture was not created.");
+    const expiredAt = new Date(Date.now() - 1000);
+    await carts?.updateOne(
+      { _id: cart._id },
+      { $set: { expiresAt: expiredAt } },
+    );
+
+    await agent
+      .post("/api/v1/checkout")
+      .set("origin", origin)
+      .set("idempotency-key", "checkout-expired-cart-0001")
+      .send(checkoutBody(preview.quoteToken))
+      .expect(404);
+
+    const expired = await carts?.findOne({ _id: cart._id });
+    expect(expired?.status).toBe("ACTIVE");
+    expect(expired?.expiresAt.getTime()).toBe(expiredAt.getTime());
+  });
+
   it("rejects a stale price quote before reserving inventory", async () => {
     const { agent, preview } = await guestCart(standardVariantId);
     const before = await mongo.db

@@ -319,6 +319,57 @@ describe("Phase 2 catalog and inventory", () => {
     }
   });
 
+  it("rejects reusing an adjustment key for another variant or payload", async () => {
+    const secondVariant = await admin
+      .post(`/api/v1/admin/products/${productId}/variants`)
+      .set("origin", adminOrigin)
+      .set("x-csrf-token", csrfToken)
+      .send({
+        sku: "far-tee-blk-l",
+        color: "Black",
+        colorCode: "#111111",
+        size: "L",
+        price: 299000,
+        lowStockThreshold: 2,
+      })
+      .expect(201);
+    const secondVariantId = secondVariant.body.id as string;
+    const key = "catalog-collision-key-001";
+
+    await admin
+      .patch(`/api/v1/admin/inventory/${variantId}/adjustments`)
+      .set("origin", adminOrigin)
+      .set("x-csrf-token", csrfToken)
+      .set("idempotency-key", key)
+      .send({ quantityDelta: 1, reason: "Collision source" })
+      .expect(200);
+
+    await admin
+      .patch(`/api/v1/admin/inventory/${secondVariantId}/adjustments`)
+      .set("origin", adminOrigin)
+      .set("x-csrf-token", csrfToken)
+      .set("idempotency-key", key)
+      .send({ quantityDelta: 5, reason: "Collision target" })
+      .expect(409)
+      .expect(({ body }) => {
+        expect(body.error.code).toBe("IDEMPOTENCY_KEY_REUSED");
+      });
+
+    const secondInventory = await admin
+      .get(`/api/v1/admin/inventory/${secondVariantId}`)
+      .expect(200);
+    expect(secondInventory.body.onHand).toBe(0);
+
+    const replay = await admin
+      .patch(`/api/v1/admin/inventory/${variantId}/adjustments`)
+      .set("origin", adminOrigin)
+      .set("x-csrf-token", csrfToken)
+      .set("idempotency-key", key)
+      .send({ quantityDelta: 1, reason: "Collision source" })
+      .expect(200);
+    expect(replay.body.onHand).toBe(2);
+  });
+
   it("allows exactly one of 100 concurrent reservations for the last unit", async () => {
     const inventory = app.get(InventoryService);
     const results = await Promise.allSettled(

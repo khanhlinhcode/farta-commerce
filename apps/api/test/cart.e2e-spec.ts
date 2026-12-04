@@ -348,4 +348,29 @@ describe("Phase 4A authoritative cart", () => {
     expect(serialized).toContain("guestCredentialDigest");
     expect(serialized).not.toContain("farta_guest_cart");
   });
+
+  it("rejects expired carts for reads and mutations without refreshing expiry", async () => {
+    const guest = request.agent(app.getHttpServer());
+    const created = await guest.get("/api/v1/cart").expect(200);
+    const expiredAt = new Date(Date.now() - 1000);
+    await mongo.db
+      ?.collection("carts")
+      .updateOne(
+        { _id: new Types.ObjectId(created.body.id as string) },
+        { $set: { expiresAt: expiredAt } },
+      );
+
+    await guest.get("/api/v1/cart").expect(404);
+    await guest
+      .post("/api/v1/cart/items")
+      .set("origin", origin)
+      .send({ variantId, quantity: 1 })
+      .expect(404);
+
+    const expired = await mongo.db
+      ?.collection("carts")
+      .findOne({ _id: new Types.ObjectId(created.body.id as string) });
+    expect(expired?.status).toBe("ACTIVE");
+    expect(expired?.expiresAt.getTime()).toBe(expiredAt.getTime());
+  });
 });

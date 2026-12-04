@@ -47,6 +47,9 @@ export class InventoryTransaction {
   @Prop({ required: true, type: String, maxlength: 160 })
   idempotencyKey!: string;
 
+  @Prop({ required: true, type: String, length: 64, default: "" })
+  requestFingerprint!: string;
+
   @Prop({ required: true, type: Number, min: 0 })
   onHandAfter!: number;
 

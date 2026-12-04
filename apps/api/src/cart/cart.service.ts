@@ -159,7 +159,12 @@ export class CartService {
       let targetId: Types.ObjectId | undefined;
       await session.withTransaction(async () => {
         const source = await this.carts
-          .findOne({ ownerType: "GUEST", guestCredentialDigest: guestDigest })
+          .findOne({
+            ownerType: "GUEST",
+            guestCredentialDigest: guestDigest,
+            status: "ACTIVE",
+            expiresAt: { $gt: new Date() },
+          })
           .select("+guestCredentialDigest")
           .session(session);
         if (!source) this.cartNotFound();
@@ -204,6 +209,7 @@ export class CartService {
         _id: targetId,
         customerId: objectId(request.principal.userId),
         status: "ACTIVE",
+        expiresAt: { $gt: new Date() },
       });
       if (!target) this.cartNotFound();
       this.credentials.clear(response);
@@ -254,6 +260,21 @@ export class CartService {
     session?: ClientSession,
   ): Promise<CartDocument> {
     const filter = this.ownerFilter(owner);
+    const existing = await this.carts
+      .findOne(filter)
+      .select("+guestCredentialDigest")
+      .session(session ?? null)
+      .exec();
+    if (existing) return existing;
+    const stale = await this.carts
+      .findOne({
+        ...this.ownerFilterWithoutExpiry(owner),
+        expiresAt: { $lte: new Date() },
+      })
+      .select("_id")
+      .session(session ?? null)
+      .exec();
+    if (stale) this.cartNotFound();
     const cart = await this.carts
       .findOneAndUpdate(
         filter,
@@ -286,6 +307,13 @@ export class CartService {
   }
 
   private ownerFilter(owner: CartOwner): Record<string, unknown> {
+    return {
+      ...this.ownerFilterWithoutExpiry(owner),
+      expiresAt: { $gt: new Date() },
+    };
+  }
+
+  private ownerFilterWithoutExpiry(owner: CartOwner): Record<string, unknown> {
     return owner.type === "CUSTOMER"
       ? {
           ownerType: "CUSTOMER",
