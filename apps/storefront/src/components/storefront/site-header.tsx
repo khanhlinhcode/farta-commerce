@@ -57,6 +57,7 @@ export function SiteHeader() {
   const menuClose = useRef<HTMLButtonElement>(null);
   const searchTrigger = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const searchClose = useRef<HTMLButtonElement>(null);
   const categories = useQuery({
     queryKey: ["public-categories", "navigation"],
     queryFn: async () => {
@@ -297,6 +298,7 @@ export function SiteHeader() {
             <div className="search-panel__top">
               <h2 id="search-title">Tìm trong FARTA</h2>
               <button
+                ref={searchClose}
                 className="icon-button"
                 onClick={() => closeSearch()}
                 aria-label="Đóng tìm kiếm"

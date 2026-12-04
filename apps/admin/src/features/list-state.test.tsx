@@ -3,12 +3,16 @@ import { describe, expect, it } from "vitest";
 import { parseAdminListState, updateAdminListState } from "./list-state";
 
 describe("admin URL list state", () => {
-  it("validates defaults and preserves filters", () => {
+  it("validates defaults and preserves API enum filters", () => {
     expect(parseAdminListState(new URLSearchParams("page=0&q=shoes&status=ACTIVE"))).toEqual({
       page: 1,
       q: "shoes",
       status: "ACTIVE",
       category: "",
+    });
+    expect(parseAdminListState(new URLSearchParams("status=UNSUPPORTED"))).toMatchObject({
+      page: 1,
+      status: "",
     });
   });
 
