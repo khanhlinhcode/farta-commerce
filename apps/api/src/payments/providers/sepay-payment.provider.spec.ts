@@ -47,7 +47,6 @@ describe("SePayPaymentProvider", () => {
         SEPAY_ACCOUNT_HOLDER: "FARTA TEST",
         SEPAY_WEBHOOK_SECRET: secret,
         SEPAY_WEBHOOK_TOLERANCE_SECONDS: 300,
-        SEPAY_PAYMENT_CODE_PREFIX: "FAR",
       }),
     );
 
@@ -70,7 +69,6 @@ describe("SePayPaymentProvider", () => {
         SEPAY_ACCOUNT_HOLDER: "FARTA TEST",
         SEPAY_WEBHOOK_SECRET: secret,
         SEPAY_WEBHOOK_TOLERANCE_SECONDS: 300,
-        SEPAY_PAYMENT_CODE_PREFIX: "FAR",
       }),
     );
 
@@ -80,5 +78,21 @@ describe("SePayPaymentProvider", () => {
       reference: "FAR123",
       currency: "VND",
     });
+  });
+
+  it("preserves the normalized VND currency invariant", () => {
+    const provider = new SePayPaymentProvider(
+      config({
+        SEPAY_ENABLED: true,
+        SEPAY_BANK_NAME: "TestBank",
+        SEPAY_ACCOUNT_NUMBER: "0123456789",
+        SEPAY_ACCOUNT_HOLDER: "FARTA TEST",
+        SEPAY_WEBHOOK_SECRET: secret,
+        SEPAY_WEBHOOK_TOLERANCE_SECONDS: 300,
+      }),
+    );
+
+    const event = signed(provider);
+    expect(event.currency).toBe("VND");
   });
 });

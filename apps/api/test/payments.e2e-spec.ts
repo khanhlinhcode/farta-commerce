@@ -72,7 +72,6 @@ describe("Phase 4C SePay payment and webhook integrity", () => {
       SEPAY_ACCOUNT_HOLDER: "FARTA TEST",
       SEPAY_WEBHOOK_SECRET: webhookSecret,
       SEPAY_WEBHOOK_TOLERANCE_SECONDS: "300",
-      SEPAY_PAYMENT_CODE_PREFIX: "FAR",
       SEPAY_DEPOSIT_MODE: "FIXED",
       SEPAY_DEPOSIT_FIXED_VND: "100000",
       SEPAY_DEPOSIT_BASIS_POINTS: "",

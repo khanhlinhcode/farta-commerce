@@ -10,13 +10,12 @@ Local signed fixtures exercise application verification and persistence, but do 
 
 Inject these keys from the staging secret manager; do not put values in `.env.example`, Git, tickets, screenshots, or chat:
 
-- `SEPAY_ENABLED=true`
+- `SEPAY_ENABLED=true` (staging only; production enablement requires separate explicit approval)
 - `SEPAY_BANK_NAME` — exact configured bank/gateway name
 - `SEPAY_ACCOUNT_NUMBER` — exact receiving account number, 6–34 digits
 - `SEPAY_ACCOUNT_HOLDER` — exact account holder display value
 - `SEPAY_WEBHOOK_SECRET` — random secret with at least 32 characters
 - `SEPAY_WEBHOOK_TOLERANCE_SECONDS` — normally `300`; keep within the validated 30–900 second range
-- `SEPAY_PAYMENT_CODE_PREFIX` — normally `FAR`; must match the configured reference convention
 - `SEPAY_DEPOSIT_MODE` and its matching `SEPAY_DEPOSIT_FIXED_VND` or `SEPAY_DEPOSIT_BASIS_POINTS`, if deposits are part of the staging test
 
 The staging deployment must also provide the normal API, MongoDB, Redis, JWT, CSRF, and order-lookup configuration. `API_ORIGIN` and the deployed origins must be HTTPS.

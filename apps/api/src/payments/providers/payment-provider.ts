@@ -22,7 +22,7 @@ export type NormalizedPaymentEvent = {
   reference: string | null;
   transferType: "in" | "out";
   amount: number;
-  currency: string;
+  currency: "VND";
   bankName: string;
   accountNumber: string;
   referenceCode: string;

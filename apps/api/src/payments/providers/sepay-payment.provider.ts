@@ -20,7 +20,6 @@ export class SePayPaymentProvider extends PaymentProvider {
   private readonly accountHolder: string;
   private readonly webhookSecret: string;
   private readonly toleranceSeconds: number;
-  private readonly paymentCodePrefix: string;
 
   constructor(@Inject(ConfigService) config: ConfigService<Environment, true>) {
     super();
@@ -30,9 +29,6 @@ export class SePayPaymentProvider extends PaymentProvider {
     this.accountHolder = config.get("SEPAY_ACCOUNT_HOLDER", { infer: true });
     this.webhookSecret = config.get("SEPAY_WEBHOOK_SECRET", { infer: true });
     this.toleranceSeconds = config.get("SEPAY_WEBHOOK_TOLERANCE_SECONDS", {
-      infer: true,
-    });
-    this.paymentCodePrefix = config.get("SEPAY_PAYMENT_CODE_PREFIX", {
       infer: true,
     });
   }
