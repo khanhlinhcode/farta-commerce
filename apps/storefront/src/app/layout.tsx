@@ -47,7 +47,6 @@ export default function RootLayout({
     <html
       lang="vi"
       className={`${display.variable} ${body.variable}`}
-      data-scroll-behavior="smooth"
     >
       <body>
         <Providers>

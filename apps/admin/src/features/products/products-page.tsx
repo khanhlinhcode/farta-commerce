@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, Plus } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { NavLink } from "react-router-dom";
+import { NavLink, useSearchParams } from "react-router-dom";
 
 import { Button, Surface } from "@farta/ui";
 
@@ -16,14 +16,15 @@ import {
 } from "../../components/page";
 import { adminApi, type Product } from "../../lib/api";
 import { errorMessage } from "../../lib/errors";
+import { parseAdminListState, updateAdminListState } from "../list-state";
 import { productSchema, type ProductInput } from "./product-schema";
 
 export function ProductsPage() {
   const queryClient = useQueryClient();
-  const [page, setPage] = useState(1);
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState("");
-  const [category, setCategory] = useState("");
+  const [parameters, setParameters] = useSearchParams();
+  const { page, q, status, category } = parseAdminListState(parameters);
+  const update = (key: string, value: string) =>
+    setParameters(updateAdminListState(parameters, key, value));
   const [archiveTarget, setArchiveTarget] = useState<Product | null>(null);
   const products = useQuery({
     queryKey: ["products", page, q, status, category],
@@ -144,8 +145,7 @@ export function ProductsPage() {
           <input
             aria-label="Tìm sản phẩm"
             onChange={(event) => {
-              setPage(1);
-              setQ(event.target.value);
+              update("q", event.target.value);
             }}
             placeholder="Tìm sản phẩm"
             value={q}
@@ -153,8 +153,7 @@ export function ProductsPage() {
           <select
             aria-label="Lọc danh mục sản phẩm"
             onChange={(event) => {
-              setPage(1);
-              setCategory(event.target.value);
+              update("category", event.target.value);
             }}
             value={category}
           >
@@ -168,8 +167,7 @@ export function ProductsPage() {
           <select
             aria-label="Lọc trạng thái sản phẩm"
             onChange={(event) => {
-              setPage(1);
-              setStatus(event.target.value);
+              update("status", event.target.value);
             }}
             value={status}
           >
@@ -229,7 +227,7 @@ export function ProductsPage() {
         <div className="pagination-controls">
           <button
             disabled={page <= 1}
-            onClick={() => setPage((value) => Math.max(1, value - 1))}
+            onClick={() => update("page", String(Math.max(1, page - 1)))}
             type="button"
           >
             Trang trước
@@ -239,7 +237,7 @@ export function ProductsPage() {
           </span>
           <button
             disabled={page >= pages}
-            onClick={() => setPage((value) => value + 1)}
+            onClick={() => update("page", String(page + 1))}
             type="button"
           >
             Trang sau

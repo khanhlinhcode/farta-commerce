@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, Pencil, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useSearchParams } from "react-router-dom";
 
 import { Button, Surface } from "@farta/ui";
 
@@ -15,13 +16,15 @@ import {
 } from "../../components/page";
 import { adminApi, type Category } from "../../lib/api";
 import { errorMessage } from "../../lib/errors";
+import { parseAdminListState, updateAdminListState } from "../list-state";
 import { categorySchema, type CategoryInput } from "./category-schema";
 
 export function CategoriesPage() {
   const queryClient = useQueryClient();
-  const [page, setPage] = useState(1);
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState("");
+  const [parameters, setParameters] = useSearchParams();
+  const { page, q, status } = parseAdminListState(parameters);
+  const update = (key: string, value: string) =>
+    setParameters(updateAdminListState(parameters, key, value));
   const [editing, setEditing] = useState<Category | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<Category | null>(null);
   const query = useQuery({
@@ -193,8 +196,7 @@ export function CategoriesPage() {
             <input
               aria-label="Tìm danh mục"
               onChange={(event) => {
-                setPage(1);
-                setQ(event.target.value);
+                update("q", event.target.value);
               }}
               placeholder="Tìm danh mục"
               value={q}
@@ -202,8 +204,7 @@ export function CategoriesPage() {
             <select
               aria-label="Lọc trạng thái danh mục"
               onChange={(event) => {
-                setPage(1);
-                setStatus(event.target.value);
+                update("status", event.target.value);
               }}
               value={status}
             >
@@ -258,7 +259,7 @@ export function CategoriesPage() {
           <div className="pagination-controls">
             <button
               disabled={page <= 1}
-              onClick={() => setPage((value) => Math.max(1, value - 1))}
+              onClick={() => update("page", String(Math.max(1, page - 1)))}
               type="button"
             >
               Trang trước
@@ -268,7 +269,7 @@ export function CategoriesPage() {
             </span>
             <button
               disabled={page >= pages}
-              onClick={() => setPage((value) => value + 1)}
+              onClick={() => update("page", String(page + 1))}
               type="button"
             >
               Trang sau

@@ -57,6 +57,13 @@ describe("CatalogFilters mobile drawer", () => {
     expect(document.body.style.overflow).toBe("");
   });
 
+  it("uses labeled numeric fields for price ranges", () => {
+    render(<CatalogFilters categories={categories} />);
+    expect(screen.getByLabelText("Giá từ")).toHaveAttribute("type", "number");
+    expect(screen.getByLabelText("Đến")).toHaveAttribute("type", "number");
+    expect(screen.getByLabelText("Giá từ")).toHaveAttribute("id", "catalog-min-price");
+  });
+
   it("applies filters, closes and restores focus", () => {
     render(<CatalogFilters categories={categories} />);
     const trigger = screen.getByRole("button", { name: "Bộ lọc" });

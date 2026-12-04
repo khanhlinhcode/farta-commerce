@@ -1,6 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, Film, Image as ImageIcon, UploadCloud } from "lucide-react";
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+
+import {
+  parseAdminListState,
+  parseMediaFilter,
+  updateAdminListState,
+} from "../list-state";
 
 import { Button, Surface } from "@farta/ui";
 
@@ -10,11 +17,14 @@ import { errorMessage } from "../../lib/errors";
 
 export function MediaPage() {
   const queryClient = useQueryClient();
-  const [page, setPage] = useState(1);
+  const [parameters, setParameters] = useSearchParams();
+  const { page } = parseAdminListState(parameters);
+  const filter = parseMediaFilter(parameters.get("resourceType"));
   const [file, setFile] = useState<File | null>(null);
   const [alt, setAlt] = useState("");
   const [resourceType, setResourceType] = useState<"image" | "video">("image");
-  const [filter, setFilter] = useState<"all" | "image" | "video">("all");
+  const update = (key: string, value: string) =>
+    setParameters(updateAdminListState(parameters, key, value));
   const [archiveTarget, setArchiveTarget] = useState<string | null>(null);
   const query = useQuery({
     queryKey: ["media", page, filter],
@@ -110,8 +120,7 @@ export function MediaPage() {
         <select
           id="media-library-filter"
           onChange={(event) => {
-            setPage(1);
-            setFilter(event.target.value as "all" | "image" | "video");
+            update("resourceType", event.target.value === "all" ? "" : event.target.value);
           }}
           value={filter}
         >
@@ -177,7 +186,7 @@ export function MediaPage() {
         <div className="pagination-controls">
           <button
             disabled={page <= 1}
-            onClick={() => setPage((value) => Math.max(1, value - 1))}
+            onClick={() => update("page", String(Math.max(1, page - 1)))}
             type="button"
           >
             Trang trước
@@ -188,7 +197,7 @@ export function MediaPage() {
           </span>
           <button
             disabled={page * query.data.limit >= query.data.total}
-            onClick={() => setPage((value) => value + 1)}
+            onClick={() => update("page", String(page + 1))}
             type="button"
           >
             Trang sau

@@ -3,6 +3,8 @@
 import { Button, Container } from "@farta/ui";
 import { useEffect } from "react";
 
+import { reportClientError } from "@/lib/client-error";
+
 export default function GlobalError({
   error,
   reset,
@@ -11,8 +13,11 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // A production error-tracking adapter will receive a redacted event in Phase 2.
-    console.error("Storefront boundary error", { digest: error.digest });
+    reportClientError({
+      errorType: error.name || "Error",
+      ...(error.digest ? { requestId: error.digest } : {}),
+      route: window.location.pathname,
+    });
   }, [error]);
 
   return (
