@@ -51,6 +51,17 @@ export type Variant = {
   lowStockThreshold: number;
 };
 
+export type MediaRightsInput = {
+  sourceUrl: string;
+  provider: "OWNED" | "UNSPLASH";
+  creator: string;
+  license: string;
+  attributionUrl: string;
+  hotlinkAllowed: boolean;
+  downloadAllowed: boolean;
+  reviewer: string;
+};
+
 export type MediaAsset = {
   id: string;
   publicId: string;
@@ -328,7 +339,7 @@ export const adminApi = {
     input: {
       sku: string;
       color: string;
-      normalizedColor?: string | null;
+      normalizedColor: string;
       colorCode?: string | null;
       size: string;
       price: number;
@@ -403,6 +414,7 @@ export const adminApi = {
     file: File,
     altText: string,
     resourceType: "image" | "video",
+    rights: MediaRightsInput,
   ) {
     const authorization = await api<{
       uploadUrl: string;
@@ -466,6 +478,7 @@ export const adminApi = {
         signature: result.signature,
         originalFilename: file.name,
         altText,
+        rights,
       }),
     });
   },

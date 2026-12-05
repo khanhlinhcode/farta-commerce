@@ -97,6 +97,7 @@ export function ProductDetailPage() {
     defaultValues: {
       sku: "",
       color: "",
+      normalizedColor: "black",
       colorCode: "",
       size: "",
       price: 0,
@@ -109,6 +110,7 @@ export function ProductDetailPage() {
       adminApi.createVariant(productId, {
         sku: value.sku,
         color: value.color,
+        normalizedColor: value.normalizedColor,
         colorCode: value.colorCode || null,
         size: value.size,
         price: value.price,
@@ -280,6 +282,31 @@ export function ProductDetailPage() {
           <label>
             Màu
             <input {...form.register("color")} />
+          </label>
+          <label>
+            Màu chuẩn
+            <select {...form.register("normalizedColor")}>
+              {[
+                "black",
+                "white",
+                "cream",
+                "beige",
+                "gray",
+                "navy",
+                "blue",
+                "green",
+                "brown",
+                "red",
+                "pink",
+                "yellow",
+                "orange",
+                "purple",
+              ].map((color) => (
+                <option key={color} value={color}>
+                  {color}
+                </option>
+              ))}
+            </select>
           </label>
           <label>
             Mã màu

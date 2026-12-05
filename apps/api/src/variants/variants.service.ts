@@ -64,8 +64,7 @@ export class VariantsService {
               productId: productObjectId,
               sku: normalizeSku(input.sku),
               color: input.color.trim(),
-              normalizedColor:
-                input.normalizedColor ?? normalizeCatalogColor(input.color),
+              normalizedColor: input.normalizedColor,
               colorCode: input.colorCode ?? null,
               size: input.size.trim(),
               price: input.price,
@@ -158,7 +157,15 @@ export class VariantsService {
     if (input.color !== undefined) {
       variant.color = input.color.trim();
       if (input.normalizedColor === undefined) {
-        variant.normalizedColor = normalizeCatalogColor(variant.color);
+        const normalizedColor = normalizeCatalogColor(variant.color);
+        if (!normalizedColor) {
+          throw new ApiException(
+            HttpStatus.BAD_REQUEST,
+            "VARIANT_COLOR_INVALID",
+            "Variant color must map to a canonical catalog color.",
+          );
+        }
+        variant.normalizedColor = normalizedColor;
       }
     }
     if (input.normalizedColor !== undefined)

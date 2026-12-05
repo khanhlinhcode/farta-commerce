@@ -22,6 +22,14 @@ export function MediaPage() {
   const filter = parseMediaFilter(parameters.get("resourceType"));
   const [file, setFile] = useState<File | null>(null);
   const [alt, setAlt] = useState("");
+  const [rightsSourceUrl, setRightsSourceUrl] = useState("");
+  const [rightsProvider, setRightsProvider] = useState<"OWNED" | "UNSPLASH">(
+    "OWNED",
+  );
+  const [rightsCreator, setRightsCreator] = useState("");
+  const [rightsLicense, setRightsLicense] = useState("");
+  const [rightsAttributionUrl, setRightsAttributionUrl] = useState("");
+  const [rightsReviewer, setRightsReviewer] = useState("");
   const [resourceType, setResourceType] = useState<"image" | "video">("image");
   const update = (key: string, value: string) =>
     setParameters(updateAdminListState(parameters, key, value));
@@ -38,11 +46,25 @@ export function MediaPage() {
     mutationFn: () => {
       if (!file)
         throw new ApiFailure("MEDIA_REQUIRED", "Chọn một tệp media.", 400);
-      return adminApi.uploadMedia(file, alt, resourceType);
+      return adminApi.uploadMedia(file, alt, resourceType, {
+        sourceUrl: rightsSourceUrl.trim(),
+        provider: rightsProvider,
+        creator: rightsCreator.trim(),
+        license: rightsLicense.trim(),
+        attributionUrl: rightsAttributionUrl.trim(),
+        hotlinkAllowed: false,
+        downloadAllowed: false,
+        reviewer: rightsReviewer.trim(),
+      });
     },
     onSuccess: async () => {
       setFile(null);
       setAlt("");
+      setRightsSourceUrl("");
+      setRightsCreator("");
+      setRightsLicense("");
+      setRightsAttributionUrl("");
+      setRightsReviewer("");
       await queryClient.invalidateQueries({ queryKey: ["media"] });
     },
   });
@@ -102,6 +124,59 @@ export function MediaPage() {
               id="media-alt-text"
               onChange={(event) => setAlt(event.target.value)}
               value={alt}
+            />
+          </label>
+          <label htmlFor="media-rights-provider">
+            Nguồn quyền sử dụng
+            <select
+              id="media-rights-provider"
+              onChange={(event) =>
+                setRightsProvider(event.target.value as "OWNED" | "UNSPLASH")
+              }
+              value={rightsProvider}
+            >
+              <option value="OWNED">Tài sản sở hữu</option>
+              <option value="UNSPLASH">Unsplash</option>
+            </select>
+          </label>
+          <label htmlFor="media-rights-source-url">
+            URL nguồn
+            <input
+              id="media-rights-source-url"
+              onChange={(event) => setRightsSourceUrl(event.target.value)}
+              value={rightsSourceUrl}
+            />
+          </label>
+          <label htmlFor="media-rights-creator">
+            Tác giả
+            <input
+              id="media-rights-creator"
+              onChange={(event) => setRightsCreator(event.target.value)}
+              value={rightsCreator}
+            />
+          </label>
+          <label htmlFor="media-rights-license">
+            Giấy phép
+            <input
+              id="media-rights-license"
+              onChange={(event) => setRightsLicense(event.target.value)}
+              value={rightsLicense}
+            />
+          </label>
+          <label htmlFor="media-rights-attribution-url">
+            URL ghi công
+            <input
+              id="media-rights-attribution-url"
+              onChange={(event) => setRightsAttributionUrl(event.target.value)}
+              value={rightsAttributionUrl}
+            />
+          </label>
+          <label htmlFor="media-rights-reviewer">
+            Người duyệt
+            <input
+              id="media-rights-reviewer"
+              onChange={(event) => setRightsReviewer(event.target.value)}
+              value={rightsReviewer}
             />
           </label>
           <Button disabled={upload.isPending || !file} type="submit">

@@ -25,8 +25,8 @@ export class ProductVariant {
   @Prop({ required: true, type: String, trim: true, maxlength: 80 })
   color!: string;
 
-  @Prop({ type: String, default: null, enum: ["black", "white", "cream", "beige", "gray", "navy", "blue", "green", "brown", "red", "pink", "yellow", "orange", "purple"] })
-  normalizedColor!: CatalogNormalizedColor | null;
+  @Prop({ required: true, type: String, enum: ["black", "white", "cream", "beige", "gray", "navy", "blue", "green", "brown", "red", "pink", "yellow", "orange", "purple"] })
+  normalizedColor!: CatalogNormalizedColor;
 
   @Prop({ type: String, default: null, maxlength: 20 })
   colorCode!: string | null;

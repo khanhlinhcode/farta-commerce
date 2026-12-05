@@ -15,6 +15,19 @@ const STAGING_GATE = "ONE_TIME_STAGING_SAMPLE_V1";
 
 type AssetKey = keyof SeedMediaManifest["assets"];
 
+function ownedStagingRights(sourceUrl: string) {
+  return {
+    sourceUrl,
+    provider: "OWNED" as const,
+    creator: "FARTA catalog team",
+    license: "FARTA-owned internal asset",
+    attributionUrl: sourceUrl,
+    hotlinkAllowed: false,
+    downloadAllowed: false,
+    reviewer: "catalog-rights-review",
+  };
+}
+
 const assets: Record<
   AssetKey,
   {
@@ -24,6 +37,16 @@ const assets: Record<
     height: number;
     bytes: number;
     altText: string;
+    rights: {
+      sourceUrl: string;
+      provider: "OWNED" | "UNSPLASH";
+      creator: string;
+      license: string;
+      attributionUrl: string;
+      hotlinkAllowed: boolean;
+      downloadAllowed: boolean;
+      reviewer: string;
+    };
   }
 > = {
   heroDesktop: {
@@ -34,6 +57,9 @@ const assets: Record<
     height: 941,
     bytes: 1_891_040,
     altText: "Bộ sưu tập FARTA tông đen và kem trong studio tối giản",
+    rights: ownedStagingRights(
+      "https://res.cloudinary.com/ddkizvngm/image/upload/v1791817477/farta/catalog/7f0de609-9593-43cf-a840-01e397e001af.png",
+    ),
   },
   heroMobile: {
     publicId: "farta/catalog/c2b806d1-0a41-4009-8743-689de9ca762a",
@@ -43,6 +69,9 @@ const assets: Record<
     height: 1402,
     bytes: 1_984_521,
     altText: "Thiết kế FARTA màu kem trong ánh sáng studio",
+    rights: ownedStagingRights(
+      "https://res.cloudinary.com/ddkizvngm/image/upload/v1791817479/farta/catalog/c2b806d1-0a41-4009-8743-689de9ca762a.png",
+    ),
   },
   essentialTeeBlack: {
     publicId: "farta/catalog/bf51bd11-6d82-4043-ad5c-8fd10c32d84e",
@@ -52,6 +81,9 @@ const assets: Record<
     height: 1402,
     bytes: 1_835_147,
     altText: "Áo thun FARTA Essential màu đen",
+    rights: ownedStagingRights(
+      "https://res.cloudinary.com/ddkizvngm/image/upload/v1791817480/farta/catalog/bf51bd11-6d82-4043-ad5c-8fd10c32d84e.png",
+    ),
   },
   essentialTeeCream: {
     publicId: "farta/catalog/1ff280b2-d958-4483-bd64-92d75f132292",
@@ -61,6 +93,9 @@ const assets: Record<
     height: 1402,
     bytes: 1_888_644,
     altText: "Áo thun FARTA Essential màu kem",
+    rights: ownedStagingRights(
+      "https://res.cloudinary.com/ddkizvngm/image/upload/v1791817481/farta/catalog/1ff280b2-d958-4483-bd64-92d75f132292.png",
+    ),
   },
   atelierDressCream: {
     publicId: "farta/catalog/26e593a6-e4ea-4942-906c-4c4bb41dfea6",
@@ -70,6 +105,9 @@ const assets: Record<
     height: 1402,
     bytes: 1_743_719,
     altText: "Đầm midi FARTA Atelier màu kem",
+    rights: ownedStagingRights(
+      "https://res.cloudinary.com/ddkizvngm/image/upload/v1791817482/farta/catalog/26e593a6-e4ea-4942-906c-4c4bb41dfea6.png",
+    ),
   },
 };
 

@@ -76,8 +76,8 @@ export class MediaAsset {
   @Prop({ type: String, default: null, maxlength: 500 })
   altText!: string | null;
 
-  @Prop({ type: MediaRightsSchema, default: null })
-  rights!: MediaRights | null;
+  @Prop({ required: true, type: MediaRightsSchema })
+  rights!: MediaRights;
 
   @Prop({ required: true, type: mongoose.Schema.Types.ObjectId })
   createdBy!: Types.ObjectId;

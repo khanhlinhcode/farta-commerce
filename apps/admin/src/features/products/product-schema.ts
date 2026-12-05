@@ -6,9 +6,18 @@ export const productSchema = z.object({
   coverMediaId: z.string().optional(),
   shortDescription: z.string().trim().max(500).optional(),
   description: z.string().trim().max(10_000).optional(),
-  occasion: z.enum(["casual", "work", "formal", "party", "travel", "active"]).optional(),
-  material: z.enum(["cotton", "linen", "silk", "wool", "polyester", "denim", "leather", "viscose", "modal"]).optional(),
-  cutStyle: z.enum(["regular", "relaxed", "slim", "oversized", "straight", "a-line", "bodycon"]).optional(),
+  occasion: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.enum(["casual", "work", "formal", "party", "travel", "active"]).optional(),
+  ),
+  material: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.enum(["cotton", "linen", "silk", "wool", "polyester", "denim", "leather", "viscose", "modal"]).optional(),
+  ),
+  cutStyle: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.enum(["regular", "relaxed", "slim", "oversized", "straight", "a-line", "bodycon"]).optional(),
+  ),
   tags: z.string().max(500).optional(),
   seoTitle: z.string().trim().max(70).optional(),
   seoDescription: z.string().trim().max(160).optional(),

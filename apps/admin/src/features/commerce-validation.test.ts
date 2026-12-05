@@ -27,6 +27,21 @@ describe("Admin commerce form contracts", () => {
     ).toBe(true);
   });
 
+  it("normalizes missing optional outfit metadata", () => {
+    const result = productSchema.safeParse({
+      name: "Essential Tee",
+      categoryIds: ["category-1"],
+      occasion: "",
+      material: "",
+      cutStyle: "",
+      status: "DRAFT",
+    });
+    expect(result.success).toBe(true);
+    expect(result.success && result.data.occasion).toBeUndefined();
+    expect(result.success && result.data.material).toBeUndefined();
+    expect(result.success && result.data.cutStyle).toBeUndefined();
+  });
+
   it("requires a product name and category", () => {
     expect(
       productSchema.safeParse({

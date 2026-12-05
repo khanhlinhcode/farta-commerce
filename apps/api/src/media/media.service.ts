@@ -27,7 +27,7 @@ export type TrustedStagingMediaInput = {
   bytes: number;
   originalFilename: string;
   altText: string;
-  rights?: {
+  rights: {
     sourceUrl: string;
     provider: "OWNED" | "UNSPLASH";
     creator: string;
@@ -36,7 +36,7 @@ export type TrustedStagingMediaInput = {
     hotlinkAllowed: boolean;
     downloadAllowed: boolean;
     reviewer: string;
-  } | null;
+  };
 };
 
 @Injectable()
@@ -124,7 +124,7 @@ export class MediaService {
             : null,
         originalFilename,
         altText: input.altText?.trim() || null,
-        rights: input.rights ?? null,
+        rights: input.rights,
         createdBy: objectId(actor.userId),
         archivedAt: null,
       });
@@ -202,6 +202,11 @@ export class MediaService {
     ) {
       throw new Error("Trusted staging sample media metadata is invalid.");
     }
+    if (!input.rights) {
+      throw new Error(
+        "Trusted staging sample media requires governed rights metadata.",
+      );
+    }
     const existing = await this.assets.findOne({ publicId: input.publicId });
     if (existing) {
       if (
@@ -212,7 +217,11 @@ export class MediaService {
         existing.format !== input.format.toLowerCase() ||
         existing.width !== input.width ||
         existing.height !== input.height ||
-        existing.bytes !== input.bytes
+        existing.bytes !== input.bytes ||
+        !existing.rights ||
+        existing.rights.sourceUrl !== input.rights.sourceUrl ||
+        existing.rights.provider !== input.rights.provider ||
+        existing.rights.license !== input.rights.license
       ) {
         throw new Error(
           `Staging sample media collision for ${input.publicId}; refusing to overwrite it.`,
@@ -231,6 +240,7 @@ export class MediaService {
       bytes: input.bytes,
       durationSeconds: null,
       originalFilename: input.originalFilename,
+      rights: input.rights,
       altText: input.altText,
       createdBy: objectId(actor.userId),
       archivedAt: null,

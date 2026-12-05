@@ -1,6 +1,7 @@
 import { Type } from "class-transformer";
 import {
   IsBoolean,
+  IsDefined,
   IsIn,
   IsInt,
   IsMongoId,
@@ -70,7 +71,10 @@ export class FinalizeMediaDto {
   @IsString() @Matches(/^[a-f0-9]{40}$/) signature!: string;
   @IsOptional() @IsString() @MaxLength(255) originalFilename?: string | null;
   @IsOptional() @IsString() @MaxLength(500) altText?: string | null;
-  @IsOptional() @ValidateNested() @Type(() => MediaRightsDto) rights?: MediaRightsDto | null;
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => MediaRightsDto)
+  rights!: MediaRightsDto;
 }
 
 export class MediaIdParamDto {

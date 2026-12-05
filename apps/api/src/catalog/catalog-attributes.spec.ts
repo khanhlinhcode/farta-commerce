@@ -13,6 +13,7 @@ import {
   CATALOG_OCCASIONS,
   CATALOG_NORMALIZED_COLORS,
   normalizeCatalogColor,
+  isGovernedMediaRightsRecord,
 } from "./catalog-attributes";
 
 describe("canonical catalog attributes", () => {
@@ -71,6 +72,18 @@ describe("canonical catalog attributes", () => {
     expect(CATALOG_NORMALIZED_COLORS).not.toContain("secret-color");
   });
 
+  it("requires a canonical normalized color for a variant", async () => {
+    const errors = await validate(
+      plainToInstance(CreateVariantDto, {
+        sku: "TEE-NONE-M",
+        color: "Unknown",
+        size: "M",
+        price: 399000,
+      }),
+    );
+    expect(errors.map((error) => error.property)).toContain("normalizedColor");
+  });
+
   it("requires rights metadata for every governed fixture record", () => {
     const fixturePath = resolve(
       __dirname,
@@ -93,6 +106,19 @@ describe("canonical catalog attributes", () => {
         reviewer: expect.any(String),
       });
       expect(record).not.toHaveProperty("stakeholderOwnedCampaignPhoto");
+      expect(isGovernedMediaRightsRecord(record as never)).toBe(true);
     }
+    expect(
+      isGovernedMediaRightsRecord({
+        sourceUrl: "https://example.com/image.png",
+        provider: "UNSPLASH",
+        creator: "Unknown",
+        license: "Unsplash License",
+        attributionUrl: "https://unsplash.com/license",
+        hotlinkAllowed: true,
+        downloadAllowed: true,
+        reviewer: "reviewer",
+      }),
+    ).toBe(false);
   });
 });

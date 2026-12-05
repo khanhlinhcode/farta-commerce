@@ -128,6 +128,38 @@ export function IsNormalizedCatalogColor(): PropertyDecorator {
   };
 }
 
+export type GovernedMediaRightsRecord = {
+  sourceUrl: string;
+  provider: "OWNED" | "UNSPLASH";
+  creator: string;
+  license: string;
+  attributionUrl: string;
+  hotlinkAllowed: boolean;
+  downloadAllowed: boolean;
+  reviewer: string;
+};
+
+export function isGovernedMediaRightsRecord(
+  record: GovernedMediaRightsRecord,
+): boolean {
+  if (!record.creator.trim() || !record.license.trim() || !record.reviewer.trim()) return false;
+  let source: URL;
+  let attribution: URL;
+  try {
+    source = new URL(record.sourceUrl);
+    attribution = new URL(record.attributionUrl);
+  } catch {
+    return false;
+  }
+  if (source.protocol !== "https:" || attribution.protocol !== "https:") return false;
+  if (record.provider === "UNSPLASH") {
+    return source.hostname === "images.unsplash.com" &&
+      attribution.hostname === "unsplash.com" &&
+      record.license === "Unsplash License";
+  }
+  return record.provider === "OWNED" && attribution.href === source.href;
+}
+
 export function isOutfitComposable(attributes: {
   occasion?: CatalogOccasion | null;
   material?: CatalogMaterial | null;
