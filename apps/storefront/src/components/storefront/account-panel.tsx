@@ -2,6 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+
+import { AccountOrders } from "./account-orders";
 import { useRouter, useSearchParams } from "next/navigation";
 
 type CurrentUser = {
@@ -143,17 +145,7 @@ export function AccountPanel({
       </div>
     );
   const user = me.data.user;
-  if (section === "orders")
-    return (
-      <div className="account-state">
-        <h2>Chưa có đơn hàng</h2>
-        <p>
-          Order domain sẽ xuất hiện khi Phase 4 hoàn tất. FARTA không tạo đơn
-          hàng mẫu.
-        </p>
-        <Link href="/shop">Khám phá sản phẩm</Link>
-      </div>
-    );
+  if (section === "orders") return <AccountOrders />;
   if (section === "security")
     return (
       <div>

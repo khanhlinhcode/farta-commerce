@@ -10,10 +10,46 @@ import { Button, Surface } from "@farta/ui";
 import { MediaPicker } from "../../components/media-picker";
 import { PageHeader, QueryState } from "../../components/page";
 import { InventoryAdjustment } from "../inventory/inventory-adjustment";
-import { adminApi, type Variant } from "../../lib/api";
+import { adminApi, type Product, type Variant } from "../../lib/api";
 import { errorMessage } from "../../lib/errors";
-import { productSchema, type ProductInput } from "../products/product-schema";
-import { variantSchema, type VariantInput } from "./variant-schema";
+import {
+  productSchema,
+  type ProductFormInput,
+  type ProductInput,
+} from "../products/product-schema";
+import {
+  CATALOG_NORMALIZED_COLORS,
+  variantSchema,
+  type VariantFormInput,
+  type VariantInput,
+} from "./variant-schema";
+
+export function toProductFormValues(product: Product): ProductFormInput | null {
+  const parsed = productSchema.safeParse({
+    name: product.name,
+    categoryIds: product.categoryIds,
+    coverMediaId: product.coverMediaId ?? "",
+    shortDescription: product.shortDescription ?? "",
+    description: product.description ?? "",
+    occasion: product.occasion ?? "",
+    material: product.material ?? "",
+    cutStyle: product.cutStyle ?? "",
+    tags: product.tags.join(", "),
+    seoTitle: product.seo.title ?? "",
+    seoDescription: product.seo.description ?? "",
+    status: product.status,
+  });
+  return parsed.success ? parsed.data : null;
+}
+
+/** Why the editor cannot be filled or saved, so a blank form is never silent. */
+export function productFormNotice(product: Product): string | null {
+  if (product.status === "ARCHIVED")
+    return "Sản phẩm đã lưu trữ nên không thể chỉnh sửa.";
+  return toProductFormValues(product)
+    ? null
+    : "Dữ liệu sản phẩm này không đúng định dạng hiện tại nên chưa thể chỉnh sửa tại đây.";
+}
 
 export function ProductDetailPage() {
   const { productId = "" } = useParams();
@@ -32,7 +68,7 @@ export function ProductDetailPage() {
     queryKey: ["categories", "product-editor"],
     queryFn: () => adminApi.categories({ limit: 100 }),
   });
-  const productForm = useForm<ProductInput>({
+  const productForm = useForm<ProductFormInput, unknown, ProductInput>({
     resolver: zodResolver(productSchema),
     defaultValues: {
       name: "",
@@ -40,6 +76,9 @@ export function ProductDetailPage() {
       coverMediaId: "",
       shortDescription: "",
       description: "",
+      occasion: undefined,
+      material: undefined,
+      cutStyle: undefined,
       tags: "",
       seoTitle: "",
       seoDescription: "",
@@ -48,18 +87,10 @@ export function ProductDetailPage() {
   });
   useEffect(() => {
     if (!product.data) return;
-    productForm.reset({
-      name: product.data.name,
-      categoryIds: product.data.categoryIds,
-      coverMediaId: product.data.coverMediaId ?? "",
-      shortDescription: product.data.shortDescription ?? "",
-      description: product.data.description ?? "",
-      tags: product.data.tags.join(", "),
-      seoTitle: product.data.seo.title ?? "",
-      seoDescription: product.data.seo.description ?? "",
-      status: product.data.status as ProductInput["status"],
-    });
+    const values = toProductFormValues(product.data);
+    if (values) productForm.reset(values);
   }, [product.data, productForm]);
+  const notice = product.data ? productFormNotice(product.data) : null;
   const saveProduct = useMutation({
     mutationFn: (value: ProductInput) =>
       adminApi.updateProduct(productId, {
@@ -68,6 +99,9 @@ export function ProductDetailPage() {
         coverMediaId: value.coverMediaId || null,
         shortDescription: value.shortDescription || null,
         description: value.description || null,
+        occasion: value.occasion || null,
+        material: value.material || null,
+        cutStyle: value.cutStyle || null,
         tags: (value.tags ?? "")
           .split(",")
           .map((tag) => tag.trim())
@@ -83,11 +117,12 @@ export function ProductDetailPage() {
       await queryClient.invalidateQueries({ queryKey: ["products"] });
     },
   });
-  const form = useForm<VariantInput>({
+  const form = useForm<VariantFormInput, unknown, VariantInput>({
     resolver: zodResolver(variantSchema),
     defaultValues: {
       sku: "",
       color: "",
+      normalizedColor: "black",
       colorCode: "",
       size: "",
       price: 0,
@@ -100,6 +135,7 @@ export function ProductDetailPage() {
       adminApi.createVariant(productId, {
         sku: value.sku,
         color: value.color,
+        normalizedColor: value.normalizedColor,
         colorCode: value.colorCode || null,
         size: value.size,
         price: value.price,
@@ -161,6 +197,46 @@ export function ProductDetailPage() {
               ))}
             </fieldset>
             <label>
+              Dịp mặc
+              <select {...productForm.register("occasion")}>
+                <option value="">Chưa xác định</option>
+                <option value="casual">Hằng ngày</option>
+                <option value="work">Công sở</option>
+                <option value="formal">Trang trọng</option>
+                <option value="party">Tiệc</option>
+                <option value="travel">Du lịch</option>
+                <option value="active">Vận động</option>
+              </select>
+            </label>
+            <label>
+              Chất liệu
+              <select {...productForm.register("material")}>
+                <option value="">Chưa xác định</option>
+                <option value="cotton">Cotton</option>
+                <option value="linen">Linen</option>
+                <option value="silk">Silk</option>
+                <option value="wool">Wool</option>
+                <option value="polyester">Polyester</option>
+                <option value="denim">Denim</option>
+                <option value="leather">Leather</option>
+                <option value="viscose">Viscose</option>
+                <option value="modal">Modal</option>
+              </select>
+            </label>
+            <label>
+              Dáng
+              <select {...productForm.register("cutStyle")}>
+                <option value="">Chưa xác định</option>
+                <option value="regular">Regular</option>
+                <option value="relaxed">Relaxed</option>
+                <option value="slim">Slim</option>
+                <option value="oversized">Oversized</option>
+                <option value="straight">Straight</option>
+                <option value="a-line">A-line</option>
+                <option value="bodycon">Bodycon</option>
+              </select>
+            </label>
+            <label>
               Trạng thái
               <select {...productForm.register("status")}>
                 <option value="DRAFT">Draft</option>
@@ -213,7 +289,15 @@ export function ProductDetailPage() {
                 {errorMessage(saveProduct.error)}
               </p>
             )}
-            <Button disabled={saveProduct.isPending} type="submit">
+            {notice && (
+              <p className="form-error" role="alert">
+                {notice}
+              </p>
+            )}
+            <Button
+              disabled={saveProduct.isPending || notice !== null}
+              type="submit"
+            >
               Lưu sản phẩm
             </Button>
           </form>
@@ -231,6 +315,16 @@ export function ProductDetailPage() {
           <label>
             Màu
             <input {...form.register("color")} />
+          </label>
+          <label>
+            Màu chuẩn
+            <select {...form.register("normalizedColor")}>
+              {CATALOG_NORMALIZED_COLORS.map((color) => (
+                <option key={color} value={color}>
+                  {color}
+                </option>
+              ))}
+            </select>
           </label>
           <label>
             Mã màu

@@ -10,6 +10,10 @@ import {
 } from "../catalog/catalog.utils";
 import { ApiException } from "../common/api-exception";
 import {
+  normalizeCatalogColor,
+  type CatalogNormalizedColor,
+} from "../catalog/catalog-attributes";
+import {
   Inventory,
   type InventoryDocument,
 } from "../inventory/schemas/inventory.schema";
@@ -63,6 +67,7 @@ export class VariantsService {
               productId: productObjectId,
               sku: normalizeSku(input.sku),
               color: input.color.trim(),
+              normalizedColor: input.normalizedColor as CatalogNormalizedColor,
               colorCode: input.colorCode ?? null,
               size: input.size.trim(),
               price: input.price,
@@ -152,7 +157,29 @@ export class VariantsService {
     const oldPrice = variant.price;
     const oldCompareAtPrice = variant.compareAtPrice;
     if (input.sku !== undefined) variant.sku = normalizeSku(input.sku);
-    if (input.color !== undefined) variant.color = input.color.trim();
+    if (input.color !== undefined) {
+      variant.color = input.color.trim();
+      if (!input.normalizedColor) {
+        const normalizedColor = normalizeCatalogColor(variant.color);
+        if (!normalizedColor) {
+          throw new ApiException(
+            HttpStatus.BAD_REQUEST,
+            "VARIANT_COLOR_INVALID",
+            "Variant color must map to a canonical catalog color.",
+          );
+        }
+        variant.normalizedColor = normalizedColor;
+      }
+    }
+    // null never clears a canonical color that is already recorded.
+    if (input.normalizedColor)
+      variant.normalizedColor = input.normalizedColor as CatalogNormalizedColor;
+    if (!variant.normalizedColor) {
+      // Legacy variant without normalizedColor: backfill it when the color
+      // maps, but never block an unrelated edit when it does not.
+      const derived = normalizeCatalogColor(variant.color);
+      if (derived) variant.normalizedColor = derived;
+    }
     if (input.colorCode !== undefined) variant.colorCode = input.colorCode;
     if (input.size !== undefined) variant.size = input.size.trim();
     if (input.price !== undefined) variant.price = input.price;
@@ -245,6 +272,7 @@ export class VariantsService {
       productId: variant.productId.toString(),
       sku: variant.sku,
       color: variant.color,
+      normalizedColor: variant.normalizedColor,
       colorCode: variant.colorCode,
       size: variant.size,
       price: variant.price,

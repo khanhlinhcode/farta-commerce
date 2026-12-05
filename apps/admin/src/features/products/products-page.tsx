@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, Plus } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { NavLink } from "react-router-dom";
+import { NavLink, useSearchParams } from "react-router-dom";
 
 import { Button, Surface } from "@farta/ui";
 
@@ -16,14 +16,19 @@ import {
 } from "../../components/page";
 import { adminApi, type Product } from "../../lib/api";
 import { errorMessage } from "../../lib/errors";
-import { productSchema, type ProductInput } from "./product-schema";
+import { parseAdminListState, updateAdminListState } from "../list-state";
+import {
+  productSchema,
+  type ProductFormInput,
+  type ProductInput,
+} from "./product-schema";
 
 export function ProductsPage() {
   const queryClient = useQueryClient();
-  const [page, setPage] = useState(1);
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState("");
-  const [category, setCategory] = useState("");
+  const [parameters, setParameters] = useSearchParams();
+  const { page, q, status, category } = parseAdminListState(parameters);
+  const update = (key: string, value: string) =>
+    setParameters(updateAdminListState(parameters, key, value));
   const [archiveTarget, setArchiveTarget] = useState<Product | null>(null);
   const products = useQuery({
     queryKey: ["products", page, q, status, category],
@@ -33,12 +38,15 @@ export function ProductsPage() {
     queryKey: ["categories"],
     queryFn: () => adminApi.categories(),
   });
-  const form = useForm<ProductInput>({
+  const form = useForm<ProductFormInput, unknown, ProductInput>({
     resolver: zodResolver(productSchema),
     defaultValues: {
       name: "",
       categoryIds: [],
       coverMediaId: "",
+      occasion: undefined,
+      material: undefined,
+      cutStyle: undefined,
       status: "DRAFT",
     },
   });
@@ -48,6 +56,9 @@ export function ProductsPage() {
         name: value.name,
         categoryIds: value.categoryIds,
         ...(value.coverMediaId ? { coverMediaId: value.coverMediaId } : {}),
+        ...(value.occasion ? { occasion: value.occasion } : {}),
+        ...(value.material ? { material: value.material } : {}),
+        ...(value.cutStyle ? { cutStyle: value.cutStyle } : {}),
       }),
     onSuccess: async () => {
       form.reset();
@@ -118,6 +129,46 @@ export function ProductsPage() {
               {form.formState.errors.categoryIds.message}
             </p>
           )}
+          <label>
+            Dịp mặc
+            <select {...form.register("occasion")}>
+              <option value="">Chưa xác định</option>
+              <option value="casual">Hằng ngày</option>
+              <option value="work">Công sở</option>
+              <option value="formal">Trang trọng</option>
+              <option value="party">Tiệc</option>
+              <option value="travel">Du lịch</option>
+              <option value="active">Vận động</option>
+            </select>
+          </label>
+          <label>
+            Chất liệu
+            <select {...form.register("material")}>
+              <option value="">Chưa xác định</option>
+              <option value="cotton">Cotton</option>
+              <option value="linen">Linen</option>
+              <option value="silk">Silk</option>
+              <option value="wool">Wool</option>
+              <option value="polyester">Polyester</option>
+              <option value="denim">Denim</option>
+              <option value="leather">Leather</option>
+              <option value="viscose">Viscose</option>
+              <option value="modal">Modal</option>
+            </select>
+          </label>
+          <label>
+            Dáng
+            <select {...form.register("cutStyle")}>
+              <option value="">Chưa xác định</option>
+              <option value="regular">Regular</option>
+              <option value="relaxed">Relaxed</option>
+              <option value="slim">Slim</option>
+              <option value="oversized">Oversized</option>
+              <option value="straight">Straight</option>
+              <option value="a-line">A-line</option>
+              <option value="bodycon">Bodycon</option>
+            </select>
+          </label>
           <MediaPicker
             emptyLabel="Chọn sau"
             id="product-cover"
@@ -144,8 +195,7 @@ export function ProductsPage() {
           <input
             aria-label="Tìm sản phẩm"
             onChange={(event) => {
-              setPage(1);
-              setQ(event.target.value);
+              update("q", event.target.value);
             }}
             placeholder="Tìm sản phẩm"
             value={q}
@@ -153,8 +203,7 @@ export function ProductsPage() {
           <select
             aria-label="Lọc danh mục sản phẩm"
             onChange={(event) => {
-              setPage(1);
-              setCategory(event.target.value);
+              update("category", event.target.value);
             }}
             value={category}
           >
@@ -168,8 +217,7 @@ export function ProductsPage() {
           <select
             aria-label="Lọc trạng thái sản phẩm"
             onChange={(event) => {
-              setPage(1);
-              setStatus(event.target.value);
+              update("status", event.target.value);
             }}
             value={status}
           >
@@ -229,7 +277,7 @@ export function ProductsPage() {
         <div className="pagination-controls">
           <button
             disabled={page <= 1}
-            onClick={() => setPage((value) => Math.max(1, value - 1))}
+            onClick={() => update("page", String(Math.max(1, page - 1)))}
             type="button"
           >
             Trang trước
@@ -239,7 +287,7 @@ export function ProductsPage() {
           </span>
           <button
             disabled={page >= pages}
-            onClick={() => setPage((value) => value + 1)}
+            onClick={() => update("page", String(page + 1))}
             type="button"
           >
             Trang sau

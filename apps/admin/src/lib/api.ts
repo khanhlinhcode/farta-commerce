@@ -1,3 +1,15 @@
+import type {
+  PRODUCT_CUT_STYLES,
+  PRODUCT_MATERIALS,
+  PRODUCT_OCCASIONS,
+} from "../features/products/product-schema";
+import type { CATALOG_NORMALIZED_COLORS } from "../features/variants/variant-schema";
+
+export type CatalogOccasion = (typeof PRODUCT_OCCASIONS)[number];
+export type CatalogMaterial = (typeof PRODUCT_MATERIALS)[number];
+export type CatalogCutStyle = (typeof PRODUCT_CUT_STYLES)[number];
+export type CatalogNormalizedColor = (typeof CATALOG_NORMALIZED_COLORS)[number];
+
 export type AdminUser = {
   id: string;
   email: string;
@@ -28,6 +40,10 @@ export type Product = {
   mediaIds: string[];
   shortDescription: string | null;
   description: string | null;
+  occasion: CatalogOccasion | null;
+  material: CatalogMaterial | null;
+  cutStyle: CatalogCutStyle | null;
+  recommendationReady: boolean;
   tags: string[];
   seo: { title: string | null; description: string | null };
   updatedAt: string;
@@ -37,6 +53,7 @@ export type Variant = {
   id: string;
   sku: string;
   color: string;
+  normalizedColor: CatalogNormalizedColor | null;
   size: string;
   price: number;
   compareAtPrice: number | null;
@@ -44,6 +61,17 @@ export type Variant = {
   colorCode: string | null;
   mediaIds: string[];
   lowStockThreshold: number;
+};
+
+export type MediaRightsInput = {
+  sourceUrl: string;
+  provider: "OWNED" | "UNSPLASH";
+  creator: string;
+  license: string;
+  attributionUrl: string;
+  hotlinkAllowed: boolean;
+  downloadAllowed: boolean;
+  reviewer: string;
 };
 
 export type MediaAsset = {
@@ -284,6 +312,9 @@ export const adminApi = {
     name: string;
     categoryIds: string[];
     coverMediaId?: string;
+    occasion?: string | null;
+    material?: string | null;
+    cutStyle?: string | null;
   }) =>
     api<Product>("/admin/products", {
       method: "POST",
@@ -298,6 +329,9 @@ export const adminApi = {
       description: string | null;
       categoryIds: string[];
       status: string;
+      occasion?: CatalogOccasion | null;
+      material?: CatalogMaterial | null;
+      cutStyle?: CatalogCutStyle | null;
       tags: string[];
       coverMediaId: string | null;
       mediaIds: string[];
@@ -317,6 +351,7 @@ export const adminApi = {
     input: {
       sku: string;
       color: string;
+      normalizedColor: CatalogNormalizedColor;
       colorCode?: string | null;
       size: string;
       price: number;
@@ -335,6 +370,7 @@ export const adminApi = {
     input: Partial<{
       sku: string;
       color: string;
+      normalizedColor: CatalogNormalizedColor | null;
       colorCode: string | null;
       size: string;
       price: number;
@@ -390,6 +426,7 @@ export const adminApi = {
     file: File,
     altText: string,
     resourceType: "image" | "video",
+    rights: MediaRightsInput,
   ) {
     const authorization = await api<{
       uploadUrl: string;
@@ -453,6 +490,7 @@ export const adminApi = {
         signature: result.signature,
         originalFilename: file.name,
         altText,
+        rights,
       }),
     });
   },

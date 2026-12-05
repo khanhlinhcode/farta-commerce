@@ -124,16 +124,24 @@ export function CatalogFilters({
         <label>
           Giá từ
           <input
+            id="catalog-min-price"
             inputMode="numeric"
+            min="0"
             name="minPrice"
+            pattern="[0-9]*"
+            type="number"
             defaultValue={current.get("minPrice") ?? ""}
           />
         </label>
         <label>
           Đến
           <input
+            id="catalog-max-price"
             inputMode="numeric"
+            min="0"
             name="maxPrice"
+            pattern="[0-9]*"
+            type="number"
             defaultValue={current.get("maxPrice") ?? ""}
           />
         </label>

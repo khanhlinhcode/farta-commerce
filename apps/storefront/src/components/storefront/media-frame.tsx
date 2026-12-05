@@ -21,8 +21,12 @@ export function MediaFrame({
     return (
       <div
         className={`media-placeholder ${className}`}
-        role="img"
-        aria-label={`${fallbackLabel} — hình ảnh chưa được cấu hình`}
+        {...(decorative
+          ? { "aria-hidden": true }
+          : {
+              role: "img",
+              "aria-label": `${fallbackLabel} — hình ảnh chưa được cấu hình`,
+            })}
       >
         <span>FARTA</span>
       </div>

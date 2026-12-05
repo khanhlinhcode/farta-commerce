@@ -70,7 +70,8 @@ describe("RagRetrievalService", () => {
       }),
     );
     expect(result.hits[0]?.lexicalScore).toBeGreaterThan(0);
-    expect(listCandidates).toHaveBeenCalledWith({
+    expect(listCandidates.mock.calls[0]?.[1]).toHaveLength(32);
+    expect(listCandidates.mock.calls[0]?.[0]).toEqual({
       tenantId: "farta",
       locale: "vi",
       sourceTypes: ["PRODUCT"],
@@ -159,6 +160,7 @@ describe("RagRetrievalService", () => {
         embeddingVersion: provider.identity.version,
         embeddingDimensions: provider.identity.dimensions,
       }),
+      expect.any(Array),
     );
   });
 

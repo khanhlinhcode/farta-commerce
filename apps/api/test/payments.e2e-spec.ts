@@ -72,7 +72,6 @@ describe("Phase 4C SePay payment and webhook integrity", () => {
       SEPAY_ACCOUNT_HOLDER: "FARTA TEST",
       SEPAY_WEBHOOK_SECRET: webhookSecret,
       SEPAY_WEBHOOK_TOLERANCE_SECONDS: "300",
-      SEPAY_PAYMENT_CODE_PREFIX: "FAR",
       SEPAY_DEPOSIT_MODE: "FIXED",
       SEPAY_DEPOSIT_FIXED_VND: "100000",
       SEPAY_DEPOSIT_BASIS_POINTS: "",
@@ -329,16 +328,40 @@ describe("Phase 4C SePay payment and webhook integrity", () => {
     expect(reservation?.status).toBe("CONFIRMED");
   });
 
-  it("rejects invalid signatures and stale timestamps without persistence", async () => {
+  it("rejects invalid signatures, malformed and stale timestamps without persistence", async () => {
     const before = await mongo.db
       ?.collection("payment_webhook_events")
       .countDocuments({});
     await sendWebhook(webhookPayload("FARUNKNOWN", 329000), {
       signature: `sha256=${"0".repeat(64)}`,
-    }).expect(401);
+    })
+      .expect(401)
+      .expect(({ body }) => {
+        expect(body.error).toMatchObject({
+          code: "SEPAY_WEBHOOK_UNAUTHORIZED",
+          message: "Webhook authentication failed.",
+        });
+      });
+    await sendWebhook(webhookPayload("FARUNKNOWN", 329000), {
+      timestamp: 123,
+    })
+      .expect(401)
+      .expect(({ body }) => {
+        expect(body.error).toMatchObject({
+          code: "SEPAY_WEBHOOK_UNAUTHORIZED",
+          message: "Webhook authentication failed.",
+        });
+      });
     await sendWebhook(webhookPayload("FARUNKNOWN", 329000), {
       timestamp: Math.floor(Date.now() / 1000) - 301,
-    }).expect(401);
+    })
+      .expect(401)
+      .expect(({ body }) => {
+        expect(body.error).toMatchObject({
+          code: "SEPAY_WEBHOOK_EXPIRED",
+          message: "Webhook authentication failed.",
+        });
+      });
     expect(
       await mongo.db?.collection("payment_webhook_events").countDocuments({}),
     ).toBe(before);
@@ -426,20 +449,38 @@ describe("Phase 4C SePay payment and webhook integrity", () => {
     ).toBe(0);
   });
 
-  it("records account mismatch and unknown references for reconciliation", async () => {
+  it("records bank, account, unknown reference, and currency mismatches for reconciliation", async () => {
     const { order } = await onlineCheckout("FULL");
-    const mismatch = webhookPayload(order.payment.reference, 329000, {
+    const bankMismatch = webhookPayload(order.payment.reference, 329000, {
+      gateway: "OtherBank",
+    });
+    const accountMismatch = webhookPayload(order.payment.reference, 329000, {
       accountNumber: "0000000000",
     });
+    const currencyMismatch = webhookPayload(order.payment.reference, 329000, {
+      currency: "USD",
+    });
     const unknown = webhookPayload("FARUNKNOWNREFERENCE", 329000);
-    await sendWebhook(mismatch).expect(200, { success: true });
+    await sendWebhook(bankMismatch).expect(200, { success: true });
+    await sendWebhook(accountMismatch).expect(200, { success: true });
     await sendWebhook(unknown).expect(200, { success: true });
+    await sendWebhook(currencyMismatch).expect(400);
     const events = await mongo.db
       ?.collection("payment_webhook_events")
-      .find({ eventId: { $in: [String(mismatch.id), String(unknown.id)] } })
+      .find({
+        eventId: {
+          $in: [
+            String(bankMismatch.id),
+            String(accountMismatch.id),
+            String(currencyMismatch.id),
+            String(unknown.id),
+          ],
+        },
+      })
       .toArray();
     expect(events?.map((event) => event.outcomeCode).sort()).toEqual([
       "PAYMENT_ACCOUNT_MISMATCH",
+      "PAYMENT_BANK_MISMATCH",
       "UNKNOWN_PAYMENT_REFERENCE",
     ]);
   });

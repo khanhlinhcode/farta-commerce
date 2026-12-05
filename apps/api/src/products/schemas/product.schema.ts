@@ -6,6 +6,11 @@ import {
   CATALOG_STATUSES,
   type CatalogStatus,
 } from "../../catalog/catalog.constants";
+import type {
+  CatalogCutStyle,
+  CatalogMaterial,
+  CatalogOccasion,
+} from "../../catalog/catalog-attributes";
 
 @Schema({ _id: false, strict: "throw" })
 export class ProductSeo {
@@ -42,6 +47,45 @@ export class Product {
 
   @Prop({ type: String, default: null, maxlength: 10_000 })
   description!: string | null;
+
+  @Prop({
+    type: String,
+    default: null,
+    enum: ["casual", "work", "formal", "party", "travel", "active"],
+  })
+  occasion!: CatalogOccasion | null;
+
+  @Prop({
+    type: String,
+    default: null,
+    enum: [
+      "cotton",
+      "linen",
+      "silk",
+      "wool",
+      "polyester",
+      "denim",
+      "leather",
+      "viscose",
+      "modal",
+    ],
+  })
+  material!: CatalogMaterial | null;
+
+  @Prop({
+    type: String,
+    default: null,
+    enum: [
+      "regular",
+      "relaxed",
+      "slim",
+      "oversized",
+      "straight",
+      "a-line",
+      "bodycon",
+    ],
+  })
+  cutStyle!: CatalogCutStyle | null;
 
   @Prop({ required: true, type: [mongoose.Schema.Types.ObjectId], default: [] })
   categoryIds!: Types.ObjectId[];

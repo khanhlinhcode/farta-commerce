@@ -27,6 +27,16 @@ export type TrustedStagingMediaInput = {
   bytes: number;
   originalFilename: string;
   altText: string;
+  rights: {
+    sourceUrl: string;
+    provider: "OWNED" | "UNSPLASH";
+    creator: string;
+    license: string;
+    attributionUrl: string;
+    hotlinkAllowed: boolean;
+    downloadAllowed: boolean;
+    reviewer: string;
+  };
 };
 
 @Injectable()
@@ -114,6 +124,7 @@ export class MediaService {
             : null,
         originalFilename,
         altText: input.altText?.trim() || null,
+        rights: input.rights,
         createdBy: objectId(actor.userId),
         archivedAt: null,
       });
@@ -191,6 +202,11 @@ export class MediaService {
     ) {
       throw new Error("Trusted staging sample media metadata is invalid.");
     }
+    if (!input.rights) {
+      throw new Error(
+        "Trusted staging sample media requires governed rights metadata.",
+      );
+    }
     const existing = await this.assets.findOne({ publicId: input.publicId });
     if (existing) {
       if (
@@ -201,11 +217,28 @@ export class MediaService {
         existing.format !== input.format.toLowerCase() ||
         existing.width !== input.width ||
         existing.height !== input.height ||
-        existing.bytes !== input.bytes
+        existing.bytes !== input.bytes ||
+        (existing.rights &&
+          (existing.rights.sourceUrl !== input.rights.sourceUrl ||
+            existing.rights.provider !== input.rights.provider ||
+            existing.rights.license !== input.rights.license))
       ) {
         throw new Error(
           `Staging sample media collision for ${input.publicId}; refusing to overwrite it.`,
         );
+      }
+      if (!existing.rights) {
+        // Seeded before rights existed: record them once, never replace them.
+        existing.rights = input.rights;
+        await existing.save();
+        await this.audit.record({
+          action: "media.staging-sample.rights",
+          resourceType: "MediaAsset",
+          resourceId: existing.id,
+          actorId: actor.userId,
+          requestId: actor.requestId,
+          after: { publicId: existing.publicId, license: input.rights.license },
+        });
       }
       return this.response(existing);
     }
@@ -220,6 +253,7 @@ export class MediaService {
       bytes: input.bytes,
       durationSeconds: null,
       originalFilename: input.originalFilename,
+      rights: input.rights,
       altText: input.altText,
       createdBy: objectId(actor.userId),
       archivedAt: null,
@@ -303,6 +337,18 @@ export class MediaService {
       durationSeconds: asset.durationSeconds ?? null,
       originalFilename: asset.originalFilename,
       altText: asset.altText,
+      rights: asset.rights
+        ? {
+            sourceUrl: asset.rights.sourceUrl,
+            provider: asset.rights.provider,
+            creator: asset.rights.creator,
+            license: asset.rights.license,
+            attributionUrl: asset.rights.attributionUrl,
+            hotlinkAllowed: asset.rights.hotlinkAllowed,
+            downloadAllowed: asset.rights.downloadAllowed,
+            reviewer: asset.rights.reviewer,
+          }
+        : null,
       createdAt: asset.createdAt.toISOString(),
     };
   }

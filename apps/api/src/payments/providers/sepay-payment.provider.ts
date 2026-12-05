@@ -116,19 +116,26 @@ export class SePayPaymentProvider extends PaymentProvider {
       transferType: payload.transferType,
       amount: payload.transferAmount,
       currency: "VND",
+      bankName: payload.gateway.trim(),
       accountNumber: payload.accountNumber.trim(),
-      referenceCode: payload.referenceCode,
+      referenceCode: payload.referenceCode.trim(),
       occurredAt: payload.transactionDate,
       payloadHash: createHash("sha256").update(rawBody).digest("hex"),
       safeSummary: {
-        gateway: payload.gateway,
-        accountSuffix: payload.accountNumber.slice(-4),
+        gateway: payload.gateway.trim(),
+        accountSuffix: payload.accountNumber.trim().slice(-4),
         transferType: payload.transferType,
         amount: payload.transferAmount,
         referenceCode: payload.referenceCode,
         occurredAt: payload.transactionDate,
       },
     };
+  }
+
+  /** SePay sends its gateway short name; casing and spacing vary. */
+  isExpectedBank(gateway: string): boolean {
+    const key = (value: string) => value.replace(/\s+/g, "").toLowerCase();
+    return key(gateway) === key(this.bankName);
   }
 
   expectedAccountNumber(): string {

@@ -74,8 +74,9 @@ export class AiConversationService {
   ): Promise<void> {
     const turns = [
       ...conversation.turns,
-      { role: "user" as const, content: userMessage },
-      { role: "assistant" as const, content: assistantMessage },
+      { role: "user" as const, content: userMessage.slice(0, 1_500) },
+      // Replies may run to 2000 characters; stored turns are capped at 1500.
+      { role: "assistant" as const, content: assistantMessage.slice(0, 1_500) },
     ].slice(-6);
     const value = conversationSchema.parse({
       owner: conversation.owner,

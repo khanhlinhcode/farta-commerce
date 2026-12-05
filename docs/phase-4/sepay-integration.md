@@ -62,12 +62,12 @@ PAYMENT_STATUS_GLOBAL_LIMIT=600
 PAYMENT_STATUS_WINDOW_SECONDS=300
 TRUST_PROXY_HOPS=0
 SEPAY_ENABLED=false
+SEPAY_PRODUCTION_APPROVED=false
 SEPAY_BANK_NAME=
 SEPAY_ACCOUNT_NUMBER=
 SEPAY_ACCOUNT_HOLDER=
 SEPAY_WEBHOOK_SECRET=
 SEPAY_WEBHOOK_TOLERANCE_SECONDS=300
-SEPAY_PAYMENT_CODE_PREFIX=FAR
 SEPAY_DEPOSIT_MODE=DISABLED
 SEPAY_DEPOSIT_FIXED_VND=
 SEPAY_DEPOSIT_BASIS_POINTS=
@@ -78,7 +78,7 @@ the client IP for source-wide throttles. Keep it at `0` for direct traffic and
 configure the deployment topology explicitly; arbitrary forwarded addresses
 are never trusted.
 
-Enabling SePay without bank data or a minimum 32-character webhook secret fails startup. Deposit configuration is mutually exclusive: `FIXED` uses `SEPAY_DEPOSIT_FIXED_VND`; `PERCENTAGE` uses basis points `1..9999`; `DISABLED` advertises full payment only.
+Enabling SePay without valid bank data or a minimum 32-character webhook secret fails startup. Production enablement additionally requires `SEPAY_PRODUCTION_APPROVED=true`; that gate is rejected outside production. Deposit configuration is mutually exclusive: `FIXED` uses `SEPAY_DEPOSIT_FIXED_VND`; `PERCENTAGE` uses basis points `1..9999`; `DISABLED` advertises full payment only.
 
 ## Deployment checklist
 

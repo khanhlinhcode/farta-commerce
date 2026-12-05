@@ -40,6 +40,8 @@ class ToolCallRecord(BaseModel):
         "search_products",
         "get_product_details",
         "get_product_availability",
+        "related_products",
+        "complete_look",
         "search_knowledge",
     ]
     succeeded: bool
@@ -57,6 +59,8 @@ class AgentState(BaseModel):
         "search_products",
         "get_product_details",
         "get_product_availability",
+        "related_products",
+        "complete_look",
     )
     expected_tool: str | None = None
     expected_tool_arguments: dict[str, object] | None = None

@@ -64,9 +64,16 @@ export type AiProductReference = {
   }>;
 };
 
+export type AiOutfitItem = {
+  productSlug: string;
+  slot: OutfitSlot;
+  reasonCodes: ReadonlyArray<AiRecommendationReasonCode>;
+};
+
 export type AiChatRequest = {
   message: string;
   conversationId?: string | null;
+  productSlug?: string;
 };
 
 export type AiChatResponse = {
@@ -77,6 +84,7 @@ export type AiChatResponse = {
   message: string;
   products: ReadonlyArray<AiProductReference>;
   citations: ReadonlyArray<AiCitation>;
+  outfit: ReadonlyArray<AiOutfitItem>;
   error: { code: string; message: string } | null;
 };
 
@@ -84,6 +92,8 @@ export type AiToolName =
   | "search_products"
   | "get_product_details"
   | "get_product_availability"
+  | "related_products"
+  | "complete_look"
   | "search_knowledge";
 
 export type AiToolRequest = {
@@ -99,10 +109,46 @@ export type AiAvailabilityResolution = {
   availability: AiAvailability | null;
 };
 
+export type AiRecommendationReasonCode =
+  | "CATEGORY_MATCH"
+  | "OCCASION_MATCH"
+  | "PALETTE_MATCH"
+  | "MATERIAL_MATCH"
+  | "BUDGET_MATCH"
+  | "AVAILABLE";
+
+export type AiRecommendationEvidenceCode =
+  "PUBLIC_ACTIVE_PRODUCT" | "SEMANTIC_AVAILABILITY" | "COMPATIBILITY_METADATA";
+
+export type OutfitSlot =
+  "TOP" | "BOTTOM" | "DRESS" | "OUTERWEAR" | "SHOES" | "ACCESSORY";
+
+export type CompleteLookContext = {
+  anchorProductSlug?: string;
+  occasion?: string;
+  requiredSlots: ReadonlyArray<string>;
+  palette: ReadonlyArray<string>;
+  compatibleStyles: ReadonlyArray<string>;
+  compatibleMaterials: ReadonlyArray<string>;
+  maxBudgetVnd?: number;
+  limit: number;
+};
+
+export type RecommendationResult = {
+  product: AiProductReference;
+  slot?: OutfitSlot;
+  score: number;
+  reasonCodes: ReadonlyArray<AiRecommendationReasonCode>;
+  evidenceCodes: ReadonlyArray<AiRecommendationEvidenceCode>;
+  availability: AiAvailability;
+  source: "CONTENT";
+};
+
 export type AiToolResponse = {
   tool: Exclude<AiToolName, "search_knowledge">;
   products: ReadonlyArray<AiProductReference>;
   availabilityResolution?: AiAvailabilityResolution;
+  recommendations?: ReadonlyArray<RecommendationResult>;
 };
 
 export type AiKnowledgeToolResponse = {

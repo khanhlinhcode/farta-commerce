@@ -11,10 +11,22 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { User, type UserDocument } from "../src/auth/schemas/user.schema";
 import { PasswordService } from "../src/auth/services/password.service";
 import { configureHttpApplication } from "../src/configure-http-app";
+import { RecommendationsService } from "../src/recommendations/recommendations.service";
 import { InventoryService } from "../src/inventory/inventory.service";
 
 const adminOrigin = "http://localhost:5173";
 const redisUrl = "redis://localhost:6379/14";
+
+const ownedRights = (sourceUrl: string) => ({
+  sourceUrl,
+  provider: "OWNED",
+  creator: "FARTA catalog team",
+  license: "FARTA-owned internal asset",
+  attributionUrl: sourceUrl,
+  hotlinkAllowed: false,
+  downloadAllowed: false,
+  reviewer: "catalog-rights-review",
+});
 
 describe("Phase 2 catalog and inventory", () => {
   let app: INestApplication;
@@ -282,6 +294,7 @@ describe("Phase 2 catalog and inventory", () => {
       .send({
         sku: "far-tee-blk-m",
         color: "Black",
+        normalizedColor: "black",
         colorCode: "#111111",
         size: "M",
         price: 299000,
@@ -319,6 +332,67 @@ describe("Phase 2 catalog and inventory", () => {
     }
   });
 
+  it("rejects reusing an adjustment key for another variant or payload", async () => {
+    const secondVariant = await admin
+      .post(`/api/v1/admin/products/${productId}/variants`)
+      .set("origin", adminOrigin)
+      .set("x-csrf-token", csrfToken)
+      .send({
+        sku: "far-tee-blk-l",
+        color: "Black",
+        normalizedColor: "black",
+        colorCode: "#111111",
+        size: "L",
+        price: 299000,
+        lowStockThreshold: 2,
+      })
+      .expect(201);
+    const secondVariantId = secondVariant.body.id as string;
+    const key = "catalog-collision-key-001";
+
+    await admin
+      .patch(`/api/v1/admin/inventory/${variantId}/adjustments`)
+      .set("origin", adminOrigin)
+      .set("x-csrf-token", csrfToken)
+      .set("idempotency-key", key)
+      .send({ quantityDelta: 1, reason: "Collision source" })
+      .expect(200);
+
+    await admin
+      .patch(`/api/v1/admin/inventory/${secondVariantId}/adjustments`)
+      .set("origin", adminOrigin)
+      .set("x-csrf-token", csrfToken)
+      .set("idempotency-key", key)
+      .send({ quantityDelta: 5, reason: "Collision target" })
+      .expect(409)
+      .expect(({ body }) => {
+        expect(body.error.code).toBe("IDEMPOTENCY_KEY_REUSED");
+      });
+
+    const secondInventory = await admin
+      .get(`/api/v1/admin/inventory/${secondVariantId}`)
+      .expect(200);
+    expect(secondInventory.body.onHand).toBe(0);
+
+    const replay = await admin
+      .patch(`/api/v1/admin/inventory/${variantId}/adjustments`)
+      .set("origin", adminOrigin)
+      .set("x-csrf-token", csrfToken)
+      .set("idempotency-key", key)
+      .send({ quantityDelta: 1, reason: "Collision source" })
+      .expect(200);
+    expect(replay.body.onHand).toBe(2);
+
+    // Restore the single unit the concurrency proof below depends on.
+    await admin
+      .patch(`/api/v1/admin/inventory/${variantId}/adjustments`)
+      .set("origin", adminOrigin)
+      .set("x-csrf-token", csrfToken)
+      .set("idempotency-key", "catalog-collision-restore-001")
+      .send({ quantityDelta: -1, reason: "Restore last unit" })
+      .expect(200);
+  });
+
   it("allows exactly one of 100 concurrent reservations for the last unit", async () => {
     const inventory = app.get(InventoryService);
     const results = await Promise.allSettled(
@@ -344,6 +418,45 @@ describe("Phase 2 catalog and inventory", () => {
       available: 0,
     });
   }, 30_000);
+
+  it("counts co-purchases only across enough distinct buyers", async () => {
+    const anchor = new Types.ObjectId();
+    const popular = new Types.ObjectId();
+    const onePerson = new Types.ObjectId();
+    const guestOnly = new Types.ObjectId();
+    const unfulfilled = new Types.ObjectId();
+    const repeatBuyer = new Types.ObjectId();
+    const order = (
+      status: string,
+      customerId: Types.ObjectId | null,
+      product: Types.ObjectId,
+    ) => ({
+      orderCode: new Types.ObjectId().toString(),
+      idempotencyRecordId: new Types.ObjectId(),
+      status,
+      customerId,
+      createdAt: new Date(),
+      items: [anchor, product, product].map((productId) => ({ productId })),
+    });
+    const five = [1, 2, 3, 4, 5];
+    await mongo.db
+      ?.collection("orders")
+      .insertMany([
+        ...five.map(() => order("DELIVERED", new Types.ObjectId(), popular)),
+        ...five.map(() => order("COMPLETED", repeatBuyer, onePerson)),
+        ...five.map(() => order("DELIVERED", null, guestOnly)),
+        ...five.map(() =>
+          order("CONFIRMED", new Types.ObjectId(), unfulfilled),
+        ),
+      ]);
+
+    const together = await app
+      .get(RecommendationsService)
+      .boughtTogether(anchor.toString());
+
+    expect([...together]).toEqual([popular.toString()]);
+    await mongo.db?.collection("orders").deleteMany({});
+  });
 
   it("publishes only after invariants pass and exposes a safe public read model", async () => {
     await admin
@@ -395,6 +508,7 @@ describe("Phase 2 catalog and inventory", () => {
       signature,
       originalFilename: "../campaign.jpg",
       altText: "FARTA campaign",
+      rights: ownedRights("https://assets.example.invalid/jpg"),
     };
 
     await admin
@@ -441,6 +555,7 @@ describe("Phase 2 catalog and inventory", () => {
       signature: videoSignature,
       originalFilename: "campaign-film.mp4",
       altText: "FARTA campaign film",
+      rights: ownedRights("https://assets.example.invalid/mp4"),
     };
     await admin
       .post("/api/v1/admin/media/finalize")

@@ -35,7 +35,6 @@ export type PaymentOwner =
 @Injectable()
 export class PaymentsService {
   private readonly sepayEnabled: boolean;
-  private readonly paymentCodePrefix: string;
   private readonly depositMode: "DISABLED" | "FIXED" | "PERCENTAGE";
   private readonly depositFixed: number | null;
   private readonly depositBasisPoints: number | null;
@@ -61,9 +60,6 @@ export class PaymentsService {
     @Inject(ConfigService) config: ConfigService<Environment, true>,
   ) {
     this.sepayEnabled = config.get("SEPAY_ENABLED", { infer: true });
-    this.paymentCodePrefix = config.get("SEPAY_PAYMENT_CODE_PREFIX", {
-      infer: true,
-    });
     this.depositMode = config.get("SEPAY_DEPOSIT_MODE", { infer: true });
     this.depositFixed = config.get("SEPAY_DEPOSIT_FIXED_VND", { infer: true });
     this.depositBasisPoints = config.get("SEPAY_DEPOSIT_BASIS_POINTS", {
@@ -125,9 +121,7 @@ export class PaymentsService {
           providerTransactionId: null,
           providerTransactionIds: [],
           providerReference: online
-            ? `${this.paymentCodePrefix}${order.orderCode
-                .replace(/^FAR-/, "")
-                .replaceAll("-", "")}`
+            ? order.orderCode.replaceAll("-", "")
             : null,
           providerPayloadSafeSummary: null,
           codAmount: method === "COD" ? order.total : 0,
@@ -637,6 +631,9 @@ export class PaymentsService {
     order: OrderDocument,
   ): string | null {
     if (event.transferType !== "in") return "PAYMENT_DIRECTION_MISMATCH";
+    if (!this.sepayProvider.isExpectedBank(event.bankName)) {
+      return "PAYMENT_BANK_MISMATCH";
+    }
     if (event.accountNumber !== this.sepayProvider.expectedAccountNumber()) {
       return "PAYMENT_ACCOUNT_MISMATCH";
     }

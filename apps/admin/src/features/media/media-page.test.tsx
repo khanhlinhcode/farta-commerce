@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MediaPage } from "./media-page";
@@ -37,7 +38,9 @@ describe("MediaPage", () => {
     });
     render(
       <QueryClientProvider client={queryClient}>
-        <MediaPage />
+        <MemoryRouter>
+          <MediaPage />
+        </MemoryRouter>
       </QueryClientProvider>,
     );
     const file = new File([new Uint8Array([0xff, 0xd8, 0xff])], "look.jpg", {

@@ -37,6 +37,7 @@ export class AiGatewayController {
       input.conversationId,
       request,
       response,
+      input.productSlug,
     );
   }
 }

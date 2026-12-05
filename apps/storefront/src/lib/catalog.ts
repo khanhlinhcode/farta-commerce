@@ -1,3 +1,4 @@
+import type { RecommendationResult } from "@farta/types";
 export type Media = {
   id: string;
   secureUrl: string;
@@ -19,6 +20,7 @@ export type ProductVariant = {
   id: string;
   sku: string;
   color: string;
+  normalizedColor: string | null;
   colorCode: string | null;
   size: string;
   price: number;
@@ -34,6 +36,28 @@ export type Product = {
   name: string;
   shortDescription: string | null;
   description: string | null;
+  occasion: "casual" | "work" | "formal" | "party" | "travel" | "active" | null;
+  material:
+    | "cotton"
+    | "linen"
+    | "silk"
+    | "wool"
+    | "polyester"
+    | "denim"
+    | "leather"
+    | "viscose"
+    | "modal"
+    | null;
+  cutStyle:
+    | "regular"
+    | "relaxed"
+    | "slim"
+    | "oversized"
+    | "straight"
+    | "a-line"
+    | "bodycon"
+    | null;
+  recommendationReady: boolean;
   categoryIds: string[];
   /**
    * Present on the current public API. Optional while cached responses from a
@@ -160,6 +184,13 @@ export function getProducts(
     `/products${query.size ? `?${query}` : ""}`,
     mode,
   );
+}
+
+/** Complete-the-look suggestions, around a product or standalone. */
+export function getOutfit(productSlug?: string) {
+  const query = new URLSearchParams({ mode: "COMPLETE_LOOK", limit: "4" });
+  if (productSlug) query.set("productSlug", productSlug);
+  return publicRequest<RecommendationResult[]>(`/recommendations?${query}`);
 }
 
 function scalar(value: string | string[] | undefined): string | undefined {

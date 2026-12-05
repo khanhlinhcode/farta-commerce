@@ -2,6 +2,7 @@ import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/mongoose";
 import type { ClientSession, Connection, Model } from "mongoose";
 import mongoose from "mongoose";
+import { createHash } from "node:crypto";
 
 import { AuditService } from "../audit/audit.service";
 import { ApiException } from "../common/api-exception";
@@ -71,13 +72,37 @@ export class InventoryService {
         "Inventory adjustment must not be zero.",
       );
     }
+    const id = objectId(variantId);
+    const requestFingerprint = this.fingerprint({
+      actorId: actor.userId,
+      variantId: id.toString(),
+      quantityDelta,
+      reason: reason.trim(),
+      operation: "ADJUSTMENT",
+    });
+    // Rows written before fingerprints existed are compared field by field.
+    const isReplay = (row: InventoryTransactionDocument) =>
+      row.requestFingerprint
+        ? row.requestFingerprint === requestFingerprint
+        : row.variantId.toString() === id.toString() &&
+          row.quantityDelta === quantityDelta &&
+          row.reason === reason.trim() &&
+          row.actorId?.toString() === actor.userId;
     const previous = await this.transactions.findOne({
       type: "ADJUSTMENT",
       idempotencyKey,
     });
-    if (previous) return this.get(variantId);
+    if (previous) {
+      if (!isReplay(previous)) {
+        throw new ApiException(
+          HttpStatus.CONFLICT,
+          "IDEMPOTENCY_KEY_REUSED",
+          "The idempotency key was already used for a different inventory adjustment.",
+        );
+      }
+      return this.get(previous.variantId.toString());
+    }
 
-    const id = objectId(variantId);
     const session = await this.connection.startSession();
     try {
       let result: InventoryResponse | undefined;
@@ -119,6 +144,7 @@ export class InventoryService {
               actorId: objectId(actor.userId),
               requestId: actor.requestId,
               idempotencyKey,
+              requestFingerprint,
               onHandAfter: inventory.onHand,
               reservedAfter: inventory.reserved,
             },
@@ -153,7 +179,18 @@ export class InventoryService {
         "code" in error &&
         (error as { code?: unknown }).code === 11_000
       ) {
-        return this.get(variantId);
+        const previous = await this.transactions.findOne({
+          type: "ADJUSTMENT",
+          idempotencyKey,
+        });
+        if (!previous || !isReplay(previous)) {
+          throw new ApiException(
+            HttpStatus.CONFLICT,
+            "IDEMPOTENCY_KEY_REUSED",
+            "The idempotency key was already used for a different inventory adjustment.",
+          );
+        }
+        return this.get(previous.variantId.toString());
       }
       throw error;
     } finally {
@@ -367,6 +404,20 @@ export class InventoryService {
         { session },
       );
     }
+  }
+
+  private fingerprint(input: Record<string, string | number>): string {
+    return createHash("sha256")
+      .update(
+        JSON.stringify(
+          Object.fromEntries(
+            Object.entries(input).sort(([left], [right]) =>
+              left.localeCompare(right),
+            ),
+          ),
+        ),
+      )
+      .digest("hex");
   }
 
   private response(

@@ -40,6 +40,7 @@ type VariantPublic = {
   id: string;
   sku: string;
   color: string;
+  normalizedColor: string | null;
   colorCode: string | null;
   size: string;
   price: number;
@@ -89,6 +90,9 @@ export class ProductsService {
         slug,
         shortDescription: input.shortDescription?.trim() || null,
         description: input.description?.trim() || null,
+        occasion: input.occasion ?? null,
+        material: input.material ?? null,
+        cutStyle: input.cutStyle ?? null,
         categoryIds: input.categoryIds.map((id) => objectId(id)),
         status: input.status ?? "DRAFT",
         tags: (input.tags ?? [])
@@ -167,6 +171,9 @@ export class ProductsService {
       product.shortDescription = input.shortDescription?.trim() || null;
     if (input.description !== undefined)
       product.description = input.description?.trim() || null;
+    if (input.occasion !== undefined) product.occasion = input.occasion ?? null;
+    if (input.material !== undefined) product.material = input.material ?? null;
+    if (input.cutStyle !== undefined) product.cutStyle = input.cutStyle ?? null;
     if (input.categoryIds !== undefined)
       product.categoryIds = input.categoryIds.map((id) => objectId(id));
     if (input.tags !== undefined)
@@ -488,6 +495,7 @@ export class ProductsService {
         id: variant.id,
         sku: variant.sku,
         color: variant.color,
+        normalizedColor: variant.normalizedColor ?? null,
         colorCode: variant.colorCode,
         size: variant.size,
         price: variant.price,
@@ -509,6 +517,12 @@ export class ProductsService {
         name: product.name,
         shortDescription: product.shortDescription,
         description: product.description,
+        occasion: product.occasion ?? null,
+        material: product.material ?? null,
+        cutStyle: product.cutStyle ?? null,
+        recommendationReady: Boolean(
+          product.occasion && product.material && product.cutStyle,
+        ),
         categoryIds: product.categoryIds.map(String),
         categories: product.categoryIds
           .map((id) => categoryById.get(id.toString()))
@@ -541,6 +555,12 @@ export class ProductsService {
       slug: product.slug,
       shortDescription: product.shortDescription,
       description: product.description,
+      occasion: product.occasion ?? null,
+      material: product.material ?? null,
+      cutStyle: product.cutStyle ?? null,
+      recommendationReady: Boolean(
+        product.occasion && product.material && product.cutStyle,
+      ),
       categoryIds: product.categoryIds.map(String),
       status: product.status,
       tags: product.tags,

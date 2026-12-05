@@ -24,12 +24,20 @@ const SEED_TAG = "development-seed";
 
 type SeedActor = { userId: string; requestId: string };
 export type SeedStats = { created: number; updated: number; skipped: number };
-type SeedAssetKey =
+export type RequiredSeedAssetKey =
   | "heroDesktop"
   | "heroMobile"
   | "essentialTeeBlack"
   | "essentialTeeCream"
   | "atelierDressCream";
+// A product is only seeded with its own photograph; without one it is skipped.
+const OPTIONAL_ASSET_KEYS = [
+  "outfitBottom",
+  "outfitOuterwear",
+  "outfitShoes",
+  "outfitAccessory",
+] as const;
+type SeedAssetKey = RequiredSeedAssetKey | (typeof OPTIONAL_ASSET_KEYS)[number];
 type SeedAsset = {
   id: string;
   publicId: string;
@@ -41,7 +49,8 @@ export type SeedMediaManifest = {
   schemaVersion: 1;
   provider: "CLOUDINARY";
   generatedBy: string;
-  assets: Record<SeedAssetKey, SeedAsset>;
+  assets: Record<RequiredSeedAssetKey, SeedAsset> &
+    Partial<Record<SeedAssetKey, SeedAsset>>;
 };
 type OwnedDocument = {
   _id: { toString(): string };
@@ -74,6 +83,38 @@ const categories = [
     imageKey: "atelierDressCream" as const,
     sortOrder: 30,
   },
+  {
+    slug: "dev-farta-quan",
+    name: "Quần",
+    description: "Quần ống suông gọn gàng cho ngày làm việc.",
+    parentSlug: "dev-farta-thoi-trang",
+    imageKey: "outfitBottom" as const,
+    sortOrder: 40,
+  },
+  {
+    slug: "dev-farta-ao-khoac",
+    name: "Áo khoác",
+    description: "Lớp khoác cấu trúc để hoàn thiện bộ trang phục.",
+    parentSlug: "dev-farta-thoi-trang",
+    imageKey: "outfitOuterwear" as const,
+    sortOrder: 50,
+  },
+  {
+    slug: "dev-farta-giay",
+    name: "Giày",
+    description: "Giày bệt tinh gọn, dễ đi cả ngày.",
+    parentSlug: "dev-farta-thoi-trang",
+    imageKey: "outfitShoes" as const,
+    sortOrder: 60,
+  },
+  {
+    slug: "dev-farta-phu-kien",
+    name: "Phụ kiện",
+    description: "Túi và phụ kiện tông trung tính.",
+    parentSlug: "dev-farta-thoi-trang",
+    imageKey: "outfitAccessory" as const,
+    sortOrder: 70,
+  },
 ] as const;
 
 const products = [
@@ -84,6 +125,9 @@ const products = [
     description:
       "Thiết kế cổ tròn tối giản, bề mặt cotton mềm và cấu trúc đứng phom. Phù hợp cho những lớp phối hằng ngày.",
     categorySlug: "dev-farta-ao-thun",
+    occasion: "casual" as const,
+    material: "cotton" as const,
+    cutStyle: "relaxed" as const,
     coverKey: "essentialTeeBlack" as const,
     mediaKeys: ["essentialTeeBlack", "essentialTeeCream"] as const,
     tags: [SEED_TAG, "new-arrival", "essential"],
@@ -91,6 +135,7 @@ const products = [
       {
         sku: "DEV-FAR-TEE-BLK-S",
         color: "Đen",
+        normalizedColor: "black",
         colorCode: "#171717",
         size: "S",
         price: 399000,
@@ -101,6 +146,7 @@ const products = [
       {
         sku: "DEV-FAR-TEE-BLK-M",
         color: "Đen",
+        normalizedColor: "black",
         colorCode: "#171717",
         size: "M",
         price: 399000,
@@ -111,6 +157,7 @@ const products = [
       {
         sku: "DEV-FAR-TEE-BLK-L",
         color: "Đen",
+        normalizedColor: "black",
         colorCode: "#171717",
         size: "L",
         price: 399000,
@@ -121,6 +168,7 @@ const products = [
       {
         sku: "DEV-FAR-TEE-CRM-S",
         color: "Kem",
+        normalizedColor: "cream",
         colorCode: "#E8E0D1",
         size: "S",
         price: 399000,
@@ -131,6 +179,7 @@ const products = [
       {
         sku: "DEV-FAR-TEE-CRM-M",
         color: "Kem",
+        normalizedColor: "cream",
         colorCode: "#E8E0D1",
         size: "M",
         price: 399000,
@@ -141,6 +190,7 @@ const products = [
       {
         sku: "DEV-FAR-TEE-CRM-L",
         color: "Kem",
+        normalizedColor: "cream",
         colorCode: "#E8E0D1",
         size: "L",
         price: 399000,
@@ -157,6 +207,9 @@ const products = [
     description:
       "Một thiết kế studio cân bằng giữa đường nét gọn gàng và chuyển động mềm mại, hoàn thiện bằng tông kem ấm.",
     categorySlug: "dev-farta-dam",
+    occasion: "work" as const,
+    material: "viscose" as const,
+    cutStyle: "a-line" as const,
     coverKey: "atelierDressCream" as const,
     mediaKeys: ["atelierDressCream"] as const,
     tags: [SEED_TAG, "new-arrival", "atelier"],
@@ -164,6 +217,7 @@ const products = [
       {
         sku: "DEV-FAR-DRS-CRM-S",
         color: "Kem",
+        normalizedColor: "cream",
         colorCode: "#E8E0D1",
         size: "S",
         price: 1299000,
@@ -174,6 +228,7 @@ const products = [
       {
         sku: "DEV-FAR-DRS-CRM-M",
         color: "Kem",
+        normalizedColor: "cream",
         colorCode: "#E8E0D1",
         size: "M",
         price: 1299000,
@@ -184,6 +239,7 @@ const products = [
       {
         sku: "DEV-FAR-DRS-CRM-L",
         color: "Kem",
+        normalizedColor: "cream",
         colorCode: "#E8E0D1",
         size: "L",
         price: 1299000,
@@ -193,7 +249,188 @@ const products = [
       },
     ],
   },
+  {
+    slug: "dev-farta-tailored-trousers",
+    name: "FARTA Tailored Trousers",
+    shortDescription: "Quần ống suông màu đen, cạp cao gọn dáng.",
+    description:
+      "Quần ống suông màu đen, cạp cao gọn dáng. Sản phẩm mẫu cho môi trường phát triển.",
+    categorySlug: "dev-farta-quan",
+    occasion: "work" as const,
+    material: "polyester" as const,
+    cutStyle: "straight" as const,
+    coverKey: "outfitBottom" as const,
+    mediaKeys: ["outfitBottom"] as const,
+    tags: [SEED_TAG, "outfit"],
+    variants: [
+      {
+        sku: "DEV-FAR-TRS-BLK-S",
+        color: "Đen",
+        normalizedColor: "black",
+        colorCode: "#171717",
+        size: "S",
+        price: 699000,
+        compareAtPrice: null,
+        mediaKey: "outfitBottom" as const,
+        stock: 8,
+      },
+      {
+        sku: "DEV-FAR-TRS-BLK-M",
+        color: "Đen",
+        normalizedColor: "black",
+        colorCode: "#171717",
+        size: "M",
+        price: 699000,
+        compareAtPrice: null,
+        mediaKey: "outfitBottom" as const,
+        stock: 8,
+      },
+      {
+        sku: "DEV-FAR-TRS-BLK-L",
+        color: "Đen",
+        normalizedColor: "black",
+        colorCode: "#171717",
+        size: "L",
+        price: 699000,
+        compareAtPrice: null,
+        mediaKey: "outfitBottom" as const,
+        stock: 8,
+      },
+    ],
+  },
+  {
+    slug: "dev-farta-soft-blazer",
+    name: "FARTA Soft Blazer",
+    shortDescription: "Blazer màu be mềm, phom regular dễ khoác.",
+    description:
+      "Blazer màu be mềm, phom regular dễ khoác. Sản phẩm mẫu cho môi trường phát triển.",
+    categorySlug: "dev-farta-ao-khoac",
+    occasion: "work" as const,
+    material: "wool" as const,
+    cutStyle: "regular" as const,
+    coverKey: "outfitOuterwear" as const,
+    mediaKeys: ["outfitOuterwear"] as const,
+    tags: [SEED_TAG, "outfit"],
+    variants: [
+      {
+        sku: "DEV-FAR-BLZ-BEI-S",
+        color: "Be",
+        normalizedColor: "beige",
+        colorCode: "#CBB89D",
+        size: "S",
+        price: 1199000,
+        compareAtPrice: null,
+        mediaKey: "outfitOuterwear" as const,
+        stock: 8,
+      },
+      {
+        sku: "DEV-FAR-BLZ-BEI-M",
+        color: "Be",
+        normalizedColor: "beige",
+        colorCode: "#CBB89D",
+        size: "M",
+        price: 1199000,
+        compareAtPrice: null,
+        mediaKey: "outfitOuterwear" as const,
+        stock: 8,
+      },
+      {
+        sku: "DEV-FAR-BLZ-BEI-L",
+        color: "Be",
+        normalizedColor: "beige",
+        colorCode: "#CBB89D",
+        size: "L",
+        price: 1199000,
+        compareAtPrice: null,
+        mediaKey: "outfitOuterwear" as const,
+        stock: 8,
+      },
+    ],
+  },
+  {
+    slug: "dev-farta-loafers",
+    name: "FARTA Leather Loafers",
+    shortDescription: "Giày loafer da màu nâu, đế thấp.",
+    description:
+      "Giày loafer da màu nâu, đế thấp. Sản phẩm mẫu cho môi trường phát triển.",
+    categorySlug: "dev-farta-giay",
+    occasion: "work" as const,
+    material: "leather" as const,
+    cutStyle: "regular" as const,
+    coverKey: "outfitShoes" as const,
+    mediaKeys: ["outfitShoes"] as const,
+    tags: [SEED_TAG, "outfit"],
+    variants: [
+      {
+        sku: "DEV-FAR-LOF-BRN-37",
+        color: "Nâu",
+        normalizedColor: "brown",
+        colorCode: "#5B3A29",
+        size: "37",
+        price: 899000,
+        compareAtPrice: null,
+        mediaKey: "outfitShoes" as const,
+        stock: 8,
+      },
+      {
+        sku: "DEV-FAR-LOF-BRN-38",
+        color: "Nâu",
+        normalizedColor: "brown",
+        colorCode: "#5B3A29",
+        size: "38",
+        price: 899000,
+        compareAtPrice: null,
+        mediaKey: "outfitShoes" as const,
+        stock: 8,
+      },
+      {
+        sku: "DEV-FAR-LOF-BRN-39",
+        color: "Nâu",
+        normalizedColor: "brown",
+        colorCode: "#5B3A29",
+        size: "39",
+        price: 899000,
+        compareAtPrice: null,
+        mediaKey: "outfitShoes" as const,
+        stock: 8,
+      },
+    ],
+  },
+  {
+    slug: "dev-farta-tote",
+    name: "FARTA Structured Tote",
+    shortDescription: "Túi tote da màu đen, đủ chỗ cho laptop nhỏ.",
+    description:
+      "Túi tote da màu đen, đủ chỗ cho laptop nhỏ. Sản phẩm mẫu cho môi trường phát triển.",
+    categorySlug: "dev-farta-phu-kien",
+    occasion: "work" as const,
+    material: "leather" as const,
+    cutStyle: "regular" as const,
+    coverKey: "outfitAccessory" as const,
+    mediaKeys: ["outfitAccessory"] as const,
+    tags: [SEED_TAG, "outfit"],
+    variants: [
+      {
+        sku: "DEV-FAR-TOT-BLK-FREE",
+        color: "Đen",
+        normalizedColor: "black",
+        colorCode: "#171717",
+        size: "Free",
+        price: 799000,
+        compareAtPrice: null,
+        mediaKey: "outfitAccessory" as const,
+        stock: 8,
+      },
+    ],
+  },
 ] as const;
+
+export function seedCatalog(manifest: SeedMediaManifest) {
+  return {
+    categories: categories.filter((item) => manifest.assets[item.imageKey]),
+    products: products.filter((item) => manifest.assets[item.coverKey]),
+  };
+}
 
 export function assertDevelopmentSeedEnvironment(value: string | undefined) {
   if (value !== "development") {
@@ -211,6 +448,7 @@ export function parseDevelopmentSeedManifest(raw: string): SeedMediaManifest {
     "essentialTeeBlack",
     "essentialTeeCream",
     "atelierDressCream",
+    ...OPTIONAL_ASSET_KEYS.filter((key) => parsed.assets?.[key]),
   ];
   if (
     parsed.schemaVersion !== 1 ||
@@ -305,6 +543,9 @@ export async function runSampleCatalogSeed(
 
   const manifest = options.manifest;
   await validateMedia(connection, manifest);
+  const catalog = seedCatalog(manifest);
+  // seedCatalog keeps only definitions whose assets are present.
+  const mediaId = (key: SeedAssetKey) => manifest.assets[key]!.id;
 
   const categoryService = app.get(CategoriesService);
   const productService = app.get(ProductsService);
@@ -318,7 +559,7 @@ export async function runSampleCatalogSeed(
   const stats: SeedStats = { created: 0, updated: 0, skipped: 0 };
   const categoryIds = new Map<string, string>();
 
-  for (const definition of categories) {
+  for (const definition of catalog.categories) {
     const parentCategoryId = definition.parentSlug
       ? (categoryIds.get(definition.parentSlug) ?? null)
       : null;
@@ -331,7 +572,7 @@ export async function runSampleCatalogSeed(
       name: definition.name,
       slug: definition.slug,
       description: definition.description,
-      imageMediaId: manifest.assets[definition.imageKey].id,
+      imageMediaId: mediaId(definition.imageKey),
       parentCategoryId,
       status: "ACTIVE" as const,
       sortOrder: definition.sortOrder,
@@ -368,19 +609,22 @@ export async function runSampleCatalogSeed(
     categoryIds.set(definition.slug, existing._id.toString());
   }
 
-  for (const definition of products) {
+  for (const definition of catalog.products) {
     const categoryId = categoryIds.get(definition.categorySlug);
     if (!categoryId)
       throw new Error(`Seed category ${definition.categorySlug} is missing.`);
-    const mediaIds = definition.mediaKeys.map((key) => manifest.assets[key].id);
+    const mediaIds = definition.mediaKeys.map((key) => mediaId(key));
     const expected = {
       name: definition.name,
       slug: definition.slug,
       shortDescription: definition.shortDescription,
       description: definition.description,
       categoryIds: [categoryId],
+      occasion: definition.occasion,
+      material: definition.material,
+      cutStyle: definition.cutStyle,
       tags: [...definition.tags],
-      coverMediaId: manifest.assets[definition.coverKey].id,
+      coverMediaId: mediaId(definition.coverKey),
       mediaIds,
       seo: {
         title: definition.name,
@@ -413,12 +657,13 @@ export async function runSampleCatalogSeed(
       const variantExpected = {
         sku: variant.sku,
         color: variant.color,
+        normalizedColor: variant.normalizedColor,
         colorCode: variant.colorCode,
         size: variant.size,
         price: variant.price,
         compareAtPrice: variant.compareAtPrice,
         status: "ACTIVE" as const,
-        mediaIds: [manifest.assets[variant.mediaKey].id],
+        mediaIds: [mediaId(variant.mediaKey)],
         lowStockThreshold: 4,
       };
       const existingVariant = (await connection
@@ -446,6 +691,7 @@ export async function runSampleCatalogSeed(
         variantId = existingVariant._id.toString();
         const same =
           existingVariant.color === variantExpected.color &&
+          existingVariant.normalizedColor === variantExpected.normalizedColor &&
           existingVariant.colorCode === variantExpected.colorCode &&
           existingVariant.size === variantExpected.size &&
           existingVariant.price === variantExpected.price &&
@@ -498,6 +744,9 @@ export async function runSampleCatalogSeed(
       existing.shortDescription === expected.shortDescription &&
       existing.description === expected.description &&
       existing.status === "ACTIVE" &&
+      existing.occasion === expected.occasion &&
+      existing.material === expected.material &&
+      existing.cutStyle === expected.cutStyle &&
       String(existing.coverMediaId ?? "") === expected.coverMediaId &&
       sameStrings(existing.categoryIds, expected.categoryIds) &&
       sameStrings(existing.mediaIds, expected.mediaIds) &&

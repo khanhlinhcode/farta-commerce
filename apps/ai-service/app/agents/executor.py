@@ -20,6 +20,12 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.usage import UsageLimitExceeded, UsageLimits
 
+from app.agents.deterministic import (
+    FIT_MESSAGE,
+    HELP_MESSAGE,
+    asks_about_fit,
+    deterministic_response,
+)
 from app.agents.policy import AgentPolicy
 from app.agents.state import AgentState, AvailabilityResolutionEvidence
 from app.catalog_normalization import (
@@ -144,7 +150,7 @@ class AgentExecutor:
                 request,
                 "clarification",
                 "clarification",
-                "Bạn có thể cho FARTA biết thêm tên sản phẩm, màu hoặc size cần kiểm tra?",
+                HELP_MESSAGE,
             )
         if decision.mode == "unsupported":
             return self._response(
@@ -157,20 +163,11 @@ class AgentExecutor:
                     message="Yêu cầu nằm ngoài phạm vi Product Advisor chỉ đọc.",
                 ),
             )
+        # No route and no provider may answer a fit question: nothing we hold proves fit.
+        if asks_about_fit(request.message):
+            return self._response(request, "clarification", "agent", FIT_MESSAGE)
         if not self._models:
-            return self._response(
-                request,
-                "unavailable",
-                "agent",
-                (
-                    "Trợ lý tư vấn đang tạm tắt. Bạn vẫn có thể duyệt catalog FARTA "
-                    "bằng thanh tìm kiếm và bộ lọc."
-                ),
-                error=ChatError(
-                    code="AI_PROVIDER_DISABLED",
-                    message="Không có provider miễn phí đã được xác minh và bật.",
-                ),
-            )
+            return await deterministic_response(self, request, decision, conversation_digest)
         return await self._execute_agent(request, decision, conversation_digest)
 
     def _prepare_catalog_tool(
@@ -672,22 +669,11 @@ class AgentExecutor:
             if slug in dependencies.products_by_slug
         ]
         citations = [current_citations[citation_id] for citation_id in output_citation_ids]
-        staging_support_route = (
-            knowledge_used
-            and self._settings.app_env == "staging"
-            and self._settings.rag_policy_corpus_approved
-            and isinstance(dependencies.routed_arguments, SearchKnowledgeArgs)
-            and any(source != "PRODUCT" for source in dependencies.routed_arguments.source_types)
+        staging_support_route = knowledge_used and self._is_staging_support(
+            dependencies.routed_arguments
         )
         if staging_support_route and (
-            not citations
-            or any(
-                STAGING_SUPPORT_SOURCES.get(citation.source_type)
-                != (citation.source_id, citation.canonical_path)
-                or not STAGING_SUPPORT_VERSION.fullmatch(citation.source_version)
-                or UNSAFE_SUPPORT_EXCERPT.search(citation.excerpt)
-                for citation in citations
-            )
+            not citations or any(not self._is_approved_support(citation) for citation in citations)
         ):
             return self._reject_unverified_citation(
                 request, dependencies, "STAGING_SUPPORT_SOURCE_MISMATCH"
@@ -722,7 +708,35 @@ class AgentExecutor:
             message,
             products=products,
             citations=citations,
+            outfit=[
+                dependencies.outfit_by_slug[product.slug]
+                for product in products
+                if product.slug in dependencies.outfit_by_slug
+            ],
         )
+
+    def _is_staging_support(self, arguments: object) -> bool:
+        return (
+            self._settings.app_env == "staging"
+            and self._settings.rag_policy_corpus_approved
+            and isinstance(arguments, SearchKnowledgeArgs)
+            and any(source != "PRODUCT" for source in arguments.source_types)
+        )
+
+    @staticmethod
+    def _is_approved_support(citation) -> bool:
+        return (
+            STAGING_SUPPORT_SOURCES.get(citation.source_type)
+            == (citation.source_id, citation.canonical_path)
+            and STAGING_SUPPORT_VERSION.fullmatch(citation.source_version) is not None
+            and UNSAFE_SUPPORT_EXCERPT.search(citation.excerpt) is None
+        )
+
+    def _is_quotable(self, citation, decision: RouteDecision) -> bool:
+        """Whether a retrieved excerpt may be shown verbatim as the answer."""
+        if self._is_staging_support(decision.arguments):
+            return self._is_approved_support(citation)
+        return UNSAFE_SUPPORT_EXCERPT.search(citation.excerpt) is None
 
     def _configured_models(self) -> list[Model]:
         factories = {
@@ -830,6 +844,7 @@ class AgentExecutor:
             "từ search_products hoặc lịch sử hội thoại. Không viết số lượng tồn kho, SKU hay "
             "ledger. Dùng cụm 'còn hàng', 'sắp hết' hoặc 'hết hàng' tương ứng chính xác với "
             "IN_STOCK, LOW_STOCK hoặc OUT_OF_STOCK trong evidence. "
+            "Không suy đoán số đo cơ thể và không bảo đảm sản phẩm sẽ vừa vặn. "
             "Nếu thiếu dữ kiện, đặt một câu hỏi làm rõ. Trả lời ngắn gọn bằng tiếng Việt."
             + citation_policy
             + catalog_search_policy
@@ -1143,6 +1158,7 @@ class AgentExecutor:
         products: list | None = None,
         citations: list | None = None,
         error: ChatError | None = None,
+        outfit: list | None = None,
     ) -> InternalChatResponse:
         return InternalChatResponse(
             request_id=request.request_id,
@@ -1152,5 +1168,6 @@ class AgentExecutor:
             message=message,
             products=products or [],
             citations=citations or [],
+            outfit=outfit or [],
             error=error,
         )

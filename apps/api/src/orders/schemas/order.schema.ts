@@ -198,6 +198,11 @@ OrderSchema.index(
   { name: "order_payment_status_time" },
 );
 OrderSchema.index({ createdAt: -1, _id: -1 }, { name: "order_created_time" });
+// Co-purchase recommendations look orders up by product on a public route.
+OrderSchema.index(
+  { "items.productId": 1, createdAt: -1 },
+  { name: "order_item_product_time" },
+);
 OrderSchema.index(
   { idempotencyRecordId: 1 },
   { unique: true, name: "order_idempotency_unique" },

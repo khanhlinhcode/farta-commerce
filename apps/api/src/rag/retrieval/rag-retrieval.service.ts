@@ -38,18 +38,21 @@ export class RagRetrievalService {
     const request = this.normalizeRequest(input);
     const [queryEmbedding] = await this.embeddings.embed([request.query]);
     if (!queryEmbedding) throw new Error("RAG_QUERY_EMBEDDING_MISSING");
-    const candidates = await this.candidates.listCandidates({
-      tenantId: request.tenantId,
-      locale: request.locale,
-      sourceTypes: request.sourceTypes,
-      indexVersion: RAG_INDEX_VERSION,
-      embeddingModel: this.embeddings.identity.model,
-      embeddingVersion: this.embeddings.identity.version,
-      embeddingDimensions: this.embeddings.identity.dimensions,
-      ...(request.categoryIds ? { categoryIds: request.categoryIds } : {}),
-      ...(request.tags ? { tags: request.tags } : {}),
-      maxCandidates: MAX_CANDIDATES,
-    });
+    const candidates = await this.candidates.listCandidates(
+      {
+        tenantId: request.tenantId,
+        locale: request.locale,
+        sourceTypes: request.sourceTypes,
+        indexVersion: RAG_INDEX_VERSION,
+        embeddingModel: this.embeddings.identity.model,
+        embeddingVersion: this.embeddings.identity.version,
+        embeddingDimensions: this.embeddings.identity.dimensions,
+        ...(request.categoryIds ? { categoryIds: request.categoryIds } : {}),
+        ...(request.tags ? { tags: request.tags } : {}),
+        maxCandidates: MAX_CANDIDATES,
+      },
+      queryEmbedding,
+    );
     const hits = candidates
       .map((candidate) => this.rank(request.query, queryEmbedding, candidate))
       .filter((hit): hit is RagRetrievalHit => hit !== null)

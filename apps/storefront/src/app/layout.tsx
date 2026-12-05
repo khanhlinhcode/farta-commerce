@@ -44,11 +44,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    <html
-      lang="vi"
-      className={`${display.variable} ${body.variable}`}
-      data-scroll-behavior="smooth"
-    >
+    <html lang="vi" className={`${display.variable} ${body.variable}`}>
       <body>
         <Providers>
           <a className="skip-link" href="#main-content">

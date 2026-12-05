@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.evaluation.report import commit_id
 from app.routing.intent_router import Intent, IntentRouter
 from app.tools.registry import approved_tools
 from app.tools.schemas import SearchKnowledgeArgs
@@ -119,6 +120,14 @@ def evaluate_knowledge_routing(path: Path = DATASET_PATH) -> dict[str, object]:
     count = len(cases)
     return {
         "dataset_version": "v1",
+        "profile": "provider-off-routing",
+        "commit": commit_id(),
+        "metrics": {
+            "route_accuracy": {"numerator": route_correct, "denominator": count},
+            "tool_selection_accuracy": {"numerator": tool_correct, "denominator": count},
+            "source_filter_accuracy": {"numerator": source_filter_correct, "denominator": count},
+            "query_shaping_accuracy": {"numerator": query_shaping_correct, "denominator": count},
+        },
         "cases": count,
         "categories": dict(sorted(Counter(case.category for case in cases).items())),
         "provider_calls": 0,

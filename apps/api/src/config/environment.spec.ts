@@ -79,10 +79,64 @@ describe("environment validation", () => {
     expect(() =>
       validateEnvironment({
         ...valid,
+        SEPAY_ENABLED: "true",
+        SEPAY_BANK_NAME: "TestBank",
+        SEPAY_ACCOUNT_NUMBER: "123",
+        SEPAY_ACCOUNT_HOLDER: "FARTA TEST",
+        SEPAY_WEBHOOK_SECRET: "s".repeat(32),
+      }),
+    ).toThrow("SEPAY_ACCOUNT_NUMBER");
+    expect(() =>
+      validateEnvironment({
+        ...valid,
         SEPAY_DEPOSIT_MODE: "PERCENTAGE",
         SEPAY_DEPOSIT_BASIS_POINTS: "3000",
       }),
     ).toThrow("SEPAY_DEPOSIT_MODE");
+  });
+  it("does not validate stale SePay account data while disabled", () => {
+    expect(
+      validateEnvironment({
+        ...valid,
+        SEPAY_ACCOUNT_NUMBER: "stale-account-value",
+      }),
+    ).toMatchObject({
+      SEPAY_ENABLED: false,
+      SEPAY_ACCOUNT_NUMBER: "stale-account-value",
+    });
+  });
+  it("requires an explicit production approval gate before enabling SePay", () => {
+    const productionSePay = {
+      ...valid,
+      APP_ENV: "production",
+      APP_ORIGIN: "https://storefront.example",
+      ADMIN_ORIGIN: "https://admin.example",
+      API_ORIGIN: "https://api.example",
+      SEPAY_ENABLED: "true",
+      SEPAY_BANK_NAME: "TestBank",
+      SEPAY_ACCOUNT_NUMBER: "0123456789",
+      SEPAY_ACCOUNT_HOLDER: "FARTA TEST",
+      SEPAY_WEBHOOK_SECRET: "s".repeat(32),
+    };
+
+    expect(() => validateEnvironment(productionSePay)).toThrow(
+      "SEPAY_PRODUCTION_APPROVED",
+    );
+    expect(
+      validateEnvironment({
+        ...productionSePay,
+        SEPAY_PRODUCTION_APPROVED: "true",
+      }),
+    ).toMatchObject({
+      APP_ENV: "production",
+      SEPAY_ENABLED: true,
+      SEPAY_PRODUCTION_APPROVED: true,
+    });
+  });
+  it("rejects a production SePay approval gate outside production", () => {
+    expect(() =>
+      validateEnvironment({ ...valid, SEPAY_PRODUCTION_APPROVED: "true" }),
+    ).toThrow("SEPAY_PRODUCTION_APPROVED");
   });
   it("rejects missing required configuration without echoing values", () => {
     expect(() => validateEnvironment({ ...valid, MONGODB_URI: "" })).toThrow(

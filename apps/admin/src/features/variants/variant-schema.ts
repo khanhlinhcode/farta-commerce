@@ -1,9 +1,29 @@
 import { z } from "zod";
 
+export const CATALOG_NORMALIZED_COLORS = [
+  "black",
+  "white",
+  "cream",
+  "beige",
+  "gray",
+  "navy",
+  "blue",
+  "green",
+  "brown",
+  "red",
+  "pink",
+  "yellow",
+  "orange",
+  "purple",
+] as const;
+
 export const variantSchema = z
   .object({
     sku: z.string().trim().min(2, "SKU cần ít nhất 2 ký tự."),
     color: z.string().trim().min(1, "Nhập màu."),
+    normalizedColor: z.enum(CATALOG_NORMALIZED_COLORS, {
+      message: "Chọn màu chuẩn.",
+    }),
     colorCode: z.string().trim().max(20).optional(),
     size: z.string().trim().min(1, "Nhập size."),
     price: z
@@ -23,4 +43,5 @@ export const variantSchema = z
     },
   );
 
-export type VariantInput = z.infer<typeof variantSchema>;
+export type VariantInput = z.output<typeof variantSchema>;
+export type VariantFormInput = z.input<typeof variantSchema>;

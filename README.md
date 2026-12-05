@@ -4,12 +4,14 @@ Production-oriented fashion commerce platform built as a TypeScript/Python monor
 a premium Next.js storefront, an operational React admin, a security-focused NestJS commerce API,
 and a private Pydantic AI Product Advisor that can access only allowlisted public catalog tools.
 
-> **Release status:** staging candidate. Core commerce and automated release gates are implemented;
-> production payment-provider delivery, OAuth, transactional email, alerting and production-scale
-> capacity are not yet validated. The Product Advisor passed three consecutive grounded synthetic
-> Groq flows on staging on 2026-10-29. That bounded canary was closed and provider-off restored.
-> Continuous provider-on staging still requires a separate, metered pilot and operational review;
-> the current effective provider flags must be verified in Northflank before rollout.
+> **Release status:** local staging candidate at `a1ebaa4`. Current exact-HEAD evidence is recorded in
+> [the release matrix](docs/release/current-release-matrix.md): lint, typecheck, workspace tests and
+> provider-free AI evaluations pass; formatting is blocked by untracked planning/session artifacts,
+> the Next.js build stops on a known security vulnerability, and the production dependency audit
+> reports 20 vulnerabilities. Payment-provider delivery, OAuth, transactional email, alerting,
+> backup/restore, deployment flags and production-scale capacity remain not validated. The bounded
+> 2026-10-29 Groq canary is historical; provider-off remains the safe effective state until a new
+> approved, metered pilot is independently verified.
 
 ## Live staging
 
@@ -199,6 +201,11 @@ pnpm --filter @farta/api seed:development
 See [development seed report](docs/phase-4/development-seed-report.md) for the media manifest and
 idempotency rules.
 
+Outfit suggestions need products in more than one slot. The seed adds trousers, a blazer, loafers
+and a tote only when the manifest also provides `outfitBottom`, `outfitOuterwear`, `outfitShoes` and
+`outfitAccessory` images that you have the right to use. Without them local pages show few or no
+multi-item looks.
+
 ## Quality gates
 
 ```bash
@@ -217,6 +224,11 @@ uv run ruff format --check .
 uv run ruff check .
 uv run pytest
 uv run python -m app.evaluation.agent_eval
+uv run python -m app.evaluation.knowledge_eval
+
+cd ../..
+pnpm --filter @farta/api rag:evaluate:local
+pnpm --filter @farta/api recommendations:evaluate
 ```
 
 The versioned Vietnamese Product Advisor evaluation contains 62 cases across search, detail,
@@ -234,6 +246,21 @@ E2E_STAFF_EMAIL=<development-staff-email> \
 E2E_STAFF_PASSWORD=<development-staff-password> \
 pnpm test:browser
 ```
+
+## Advisor and recommendations
+
+With no provider enabled the advisor still answers in Vietnamese from live catalog data: search,
+product details, availability, similar items and "complete the look" outfits with a budget,
+occasion or colour. It never infers body measurements or promises a fit, and refuses order, account
+and payment requests. The product page and home page show the same outfit suggestions.
+
+Similar items can be lifted by co-purchase counts: only fulfilled orders, only pairs bought by at
+least five different accounts, and no view or click tracking.
+
+Release docs: [release matrix](docs/release/current-release-matrix.md),
+[staging checklist](docs/operations/staging-readiness-checklist.md),
+[rollback](docs/operations/rollback-runbook.md),
+[question set](docs/ai/question-set-v1.md).
 
 ## Security and correctness invariants
 

@@ -7,6 +7,34 @@ import {
   type MediaResourceType,
 } from "../media.constants";
 
+@Schema({ _id: false, strict: "throw" })
+export class MediaRights {
+  @Prop({ required: true, type: String, trim: true, maxlength: 2_000 })
+  sourceUrl!: string;
+
+  @Prop({ required: true, type: String, enum: ["OWNED", "UNSPLASH"] })
+  provider!: "OWNED" | "UNSPLASH";
+
+  @Prop({ required: true, type: String, trim: true, maxlength: 255 })
+  creator!: string;
+
+  @Prop({ required: true, type: String, trim: true, maxlength: 255 })
+  license!: string;
+
+  @Prop({ required: true, type: String, trim: true, maxlength: 2_000 })
+  attributionUrl!: string;
+
+  @Prop({ required: true, type: Boolean })
+  hotlinkAllowed!: boolean;
+
+  @Prop({ required: true, type: Boolean })
+  downloadAllowed!: boolean;
+
+  @Prop({ required: true, type: String, trim: true, maxlength: 255 })
+  reviewer!: string;
+}
+const MediaRightsSchema = SchemaFactory.createForClass(MediaRights);
+
 @Schema({ collection: "media_assets", strict: "throw", timestamps: true })
 export class MediaAsset {
   @Prop({ required: true, type: String, enum: ["CLOUDINARY"] })
@@ -47,6 +75,15 @@ export class MediaAsset {
 
   @Prop({ type: String, default: null, maxlength: 500 })
   altText!: string | null;
+
+  // Assets registered before rights were recorded must stay saveable (archive).
+  @Prop({
+    type: MediaRightsSchema,
+    required: function (this: { isNew: boolean }) {
+      return this.isNew;
+    },
+  })
+  rights!: MediaRights;
 
   @Prop({ required: true, type: mongoose.Schema.Types.ObjectId })
   createdBy!: Types.ObjectId;

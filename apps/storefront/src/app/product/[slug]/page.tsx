@@ -4,8 +4,14 @@ import { notFound } from "next/navigation";
 
 import { CatalogState } from "@/components/storefront/catalog-states";
 import { ProductExperience } from "@/components/storefront/product-experience";
+import { OutfitRail } from "@/components/storefront/outfit-rail";
 import { ProductGrid } from "@/components/storefront/product-grid";
-import { getProduct, getProducts, primaryCategorySlug } from "@/lib/catalog";
+import {
+  getOutfit,
+  getProduct,
+  getProducts,
+  primaryCategorySlug,
+} from "@/lib/catalog";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -64,6 +70,8 @@ export default async function ProductPage({ params }: Props) {
       media &&
       all.findIndex((candidate) => candidate?.id === media.id) === index,
   );
+  // Suggestions are optional: a failure hides the rail, never the product.
+  const outfit = await getOutfit(item.slug);
   const relatedCategorySlug = primaryCategorySlug(item);
   const related = relatedCategorySlug
     ? await getProducts({
@@ -118,6 +126,10 @@ export default async function ProductPage({ params }: Props) {
         description={item.description}
         media={gallery.flatMap((media) => (media ? [media] : []))}
         variants={item.variants}
+      />
+      <OutfitRail
+        title="Phối cùng mẫu này"
+        items={outfit.ok ? outfit.data : []}
       />
       {relatedItems.length > 0 && (
         <section className="related-products">

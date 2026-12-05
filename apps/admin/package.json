@@ -23,7 +23,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-hook-form": "7.89.0",
-    "react-router-dom": "7.18.4",
+    "react-router-dom": "7.18.5",
     "zod": "catalog:"
   },
   "devDependencies": {

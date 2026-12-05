@@ -957,12 +957,21 @@ tbody tr:hover {
 
   .sidebar nav a {
     flex: 0 0 auto;
-    min-height: 2.65rem;
+    min-height: 2.75rem;
     white-space: nowrap;
   }
 
   .sidebar nav {
     max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+  }
+
+  .sidebar nav a:focus-visible {
+    z-index: 1;
+    outline: 2px solid #fffdf8;
+    outline-offset: -2px;
   }
 
   .metric {

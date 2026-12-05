@@ -32,13 +32,16 @@ from app.schemas.chat import (
     KnowledgeToolResponse,
     ProductReference,
     ProductVariant,
+    RecommendationResult,
     ToolAvailabilityResolution,
     ToolResponse,
 )
 from app.tools.registry import APPROVED_TOOLS, AgentDependencies, approved_tools
 from app.tools.schemas import (
+    CompleteLookArgs,
     ProductAvailabilityArgs,
     ProductDetailsArgs,
+    RelatedProductsArgs,
     SearchKnowledgeArgs,
     SearchProductsArgs,
 )
@@ -218,34 +221,6 @@ def request(message: str) -> InternalChatRequest:
         conversation_id="00000000-0000-4000-8000-000000000001",
         message=message,
     )
-
-
-@pytest.mark.parametrize(
-    "message, selected_slugs",
-    [
-        ("Tìm áo màu đen size M", []),
-        ("Xem chi tiết sản phẩm này", [PRODUCT.slug]),
-        ("Mẫu này còn size M không?", [PRODUCT.slug]),
-        ("Tư vấn một bộ trang phục cho buổi triển lãm", []),
-    ],
-)
-async def test_supported_requests_require_live_agent_provider(
-    message: str, selected_slugs: list[str]
-) -> None:
-    executor = AgentExecutor(Settings(), FakeCommerce(), models=[])
-    live_request = request(message).model_copy(update={"selected_product_slugs": selected_slugs})
-    result = await executor.execute(live_request)
-    assert result.route == "agent"
-    assert result.status == "unavailable"
-    assert result.error and result.error.code == "AI_PROVIDER_DISABLED"
-
-
-async def test_complex_route_fails_closed_when_providers_are_disabled() -> None:
-    executor = AgentExecutor(Settings(), FakeCommerce(), models=[])
-    result = await executor.execute(request("Tư vấn một bộ trang phục cho buổi triển lãm"))
-    assert result.route == "agent"
-    assert result.status == "unavailable"
-    assert result.error and result.error.code == "AI_PROVIDER_DISABLED"
 
 
 async def test_pydantic_agent_execution_returns_typed_clarification() -> None:
@@ -2251,21 +2226,44 @@ async def test_groq_product_rag_uses_native_final_output_and_blocks_a_repeated_c
         assert result.error and result.error.code == "AI_LIMIT_EXCEEDED"
 
 
+def test_route_tools_are_read_only_and_strictly_bounded() -> None:
+    from app.tools.registry import ROUTE_TOOLS
+
+    assert {tool.__name__ for tool in ROUTE_TOOLS} == {
+        "search_products",
+        "get_product_details",
+        "get_product_availability",
+        "related_products",
+        "complete_look",
+    }
+    assert all("cart" not in tool.__name__ and "order" not in tool.__name__ for tool in ROUTE_TOOLS)
+    with pytest.raises(ValidationError):
+        RelatedProductsArgs.model_validate({"productSlug": "tee", "limit": 100})
+    with pytest.raises(ValidationError):
+        CompleteLookArgs.model_validate({"anchorProductSlug": "tee", "requiredSlots": ["x"] * 9})
+
+
 def test_tool_registry_is_fixed_and_arguments_are_strict() -> None:
     assert {tool.__name__ for tool in APPROVED_TOOLS} == {
         "search_products",
         "get_product_details",
         "get_product_availability",
+        "related_products",
+        "complete_look",
     }
     assert {tool.__name__ for tool in approved_tools(False)} == {
         "search_products",
         "get_product_details",
         "get_product_availability",
+        "related_products",
+        "complete_look",
     }
     assert {tool.__name__ for tool in approved_tools(True)} == {
         "search_products",
         "get_product_details",
         "get_product_availability",
+        "related_products",
+        "complete_look",
         "search_knowledge",
     }
     with pytest.raises(ValidationError):
@@ -2280,3 +2278,49 @@ def test_tool_registry_is_fixed_and_arguments_are_strict() -> None:
                 "$where": "unsafe",
             }
         )
+
+
+async def test_provider_complete_look_keeps_outfit_slots_from_tool_evidence() -> None:
+    class LookCommerce(FakeCommerce):
+        async def complete_look(self, _arguments) -> ToolResponse:
+            return ToolResponse(
+                tool="complete_look",
+                products=[PRODUCT],
+                recommendations=[
+                    RecommendationResult(
+                        product=PRODUCT,
+                        slot="TOP",
+                        score=5,
+                        reason_codes=["AVAILABLE"],
+                        evidence_codes=["PUBLIC_ACTIVE_PRODUCT"],
+                        availability="IN_STOCK",
+                        source="CONTENT",
+                    )
+                ],
+            )
+
+    model = two_step_model(
+        "complete_look",
+        {"occasion": "work"},
+        {
+            "message": "Mẫu áo này hợp để đi làm.",
+            "product_slugs": [PRODUCT.slug],
+            "availability_claims": [],
+            "citation_ids": [],
+            "requires_clarification": False,
+        },
+    )
+    executor = AgentExecutor(Settings(), LookCommerce(), models=[model])
+
+    result = await executor.execute(request("Phối đồ đi làm"))
+
+    assert result.status == "completed", result.error
+    assert [(item.product_slug, item.slot) for item in result.outfit] == [(PRODUCT.slug, "TOP")]
+
+
+def test_provider_instructions_forbid_body_and_fit_claims() -> None:
+    instructions = AgentExecutor(Settings(), FakeCommerce(), models=[])._instructions(
+        "complete_look"
+    )
+
+    assert "số đo" in instructions and "vừa vặn" in instructions

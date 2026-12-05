@@ -1,3 +1,4 @@
+import { isInternalPath } from "../../common/internal-path";
 import type { RagSourceDocument, RagSourceMetadata } from "../rag.types";
 
 const identifierPattern = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,159}$/;
@@ -34,12 +35,7 @@ export class RagPublicContentPolicy {
     ) {
       this.reject("SOURCE_VERSION_INVALID");
     }
-    if (
-      !source.canonicalPath.startsWith("/") ||
-      source.canonicalPath.startsWith("//") ||
-      source.canonicalPath.includes("..") ||
-      source.canonicalPath.length > 500
-    ) {
+    if (!isInternalPath(source.canonicalPath)) {
       this.reject("CANONICAL_PATH_INVALID");
     }
     if (

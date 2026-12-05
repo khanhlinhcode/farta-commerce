@@ -4,7 +4,10 @@ import {
   assertDevelopmentSeedEnvironment,
   assertSeedOwnership,
   parseDevelopmentSeedManifest,
+  seedCatalog,
 } from "./development-seed";
+import { normalizeSku } from "../catalog/catalog.utils";
+import { composeOutfit } from "../recommendations/outfit-ranking";
 import { assertOwnerBootstrapEnvironment } from "./bootstrap-owner";
 import { assertStagingSampleSeedEnvironment } from "./staging-sample-seed";
 
@@ -117,5 +120,75 @@ describe("development seed safety", () => {
         "ONE_TIME_STAGING_SAMPLE_V1",
       ),
     ).toThrow(/APP_ENV=staging/);
+  });
+
+  const withOutfitAssets = () => {
+    const manifest = JSON.parse(validManifest);
+    [
+      "outfitBottom",
+      "outfitOuterwear",
+      "outfitShoes",
+      "outfitAccessory",
+    ].forEach((key, index) => {
+      manifest.assets[key] = asset(`00000000000000000000001${index}`, key);
+    });
+    return JSON.stringify(manifest);
+  };
+
+  it("seeds outfit products only when their own images are provided", () => {
+    const base = seedCatalog(parseDevelopmentSeedManifest(validManifest));
+    expect(base.products).toHaveLength(2);
+
+    const full = seedCatalog(parseDevelopmentSeedManifest(withOutfitAssets()));
+    expect(full.products).toHaveLength(6);
+    expect(full.categories).toHaveLength(7);
+    expect(() =>
+      parseDevelopmentSeedManifest(
+        withOutfitAssets().replace(
+          "farta/catalog/outfitShoes",
+          "https://example.com/shoes.png",
+        ),
+      ),
+    ).toThrow(/manifest is invalid/);
+  });
+
+  it("provides metadata that composes a complete work look", () => {
+    const { products } = seedCatalog(
+      parseDevelopmentSeedManifest(withOutfitAssets()),
+    );
+    const candidates = products.map((product) => ({
+      id: product.slug,
+      slug: product.slug,
+      name: product.name,
+      shortDescription: product.shortDescription,
+      imageUrl: null,
+      priceVnd: product.variants[0]!.price,
+      maxPriceVnd: product.variants[0]!.price,
+      availability: "IN_STOCK" as const,
+      variants: [],
+      category: product.categorySlug,
+      tags: [],
+      colors: product.variants.map((variant) => variant.normalizedColor),
+      occasion: product.occasion,
+      material: product.material,
+      cutStyle: product.cutStyle,
+    }));
+    const tee = candidates[0]!;
+
+    expect(
+      composeOutfit({ anchor: tee, limit: 6 }, candidates).map((r) => r.slot),
+    ).toEqual(["BOTTOM", "OUTERWEAR", "SHOES", "ACCESSORY"]);
+    expect(
+      composeOutfit({ occasion: "work", limit: 6 }, candidates).length,
+    ).toBeGreaterThanOrEqual(3);
+  });
+
+  it("uses SKUs in their stored form so a rerun finds them", () => {
+    const { products } = seedCatalog(
+      parseDevelopmentSeedManifest(withOutfitAssets()),
+    );
+    const skus = products.flatMap((p) => p.variants.map((v) => v.sku));
+
+    expect(skus).toEqual(skus.map((sku) => normalizeSku(sku)));
   });
 });

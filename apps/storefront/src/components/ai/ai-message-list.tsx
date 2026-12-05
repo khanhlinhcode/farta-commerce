@@ -1,5 +1,10 @@
-import type { AiCitation, AiProductReference } from "@farta/types";
+import type {
+  AiCitation,
+  AiOutfitItem,
+  AiProductReference,
+} from "@farta/types";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 
 import { AiProductResults } from "./ai-product-results";
 
@@ -9,8 +14,9 @@ export type AiUiMessage = {
   text: string;
   products?: readonly AiProductReference[];
   citations?: readonly AiCitation[];
+  outfit?: readonly AiOutfitItem[];
   error?: boolean;
-  source?: "catalog" | "advisor";
+  verified?: boolean;
 };
 
 export function AiMessageList({
@@ -20,8 +26,19 @@ export function AiMessageList({
   messages: readonly AiUiMessage[];
   onProductNavigate: () => void;
 }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  // Keep the start of the newest message in view, even when it is a long look.
+  useEffect(() => {
+    const list = listRef.current;
+    const newest = list?.lastElementChild;
+    if (list && newest instanceof HTMLElement) {
+      list.scrollTop = newest.offsetTop - list.offsetTop;
+    }
+  }, [messages.length]);
+
   return (
     <div
+      ref={listRef}
       className="ai-message-list"
       aria-live="polite"
       aria-relevant="additions"
@@ -31,16 +48,15 @@ export function AiMessageList({
           className={`ai-message ai-message--${message.role}${message.error ? " is-error" : ""}`}
           key={message.id}
         >
-          {message.source && (
+          {message.verified && (
             <span className="ai-message__source">
-              {message.source === "catalog"
-                ? "Catalog FARTA đã xác minh"
-                : "Tư vấn AI · sản phẩm đã xác minh"}
+              Trợ lý FARTA · dữ liệu đã xác minh
             </span>
           )}
           <p>{message.text}</p>
           <AiProductResults
             products={message.products ?? []}
+            outfit={message.outfit}
             onNavigate={onProductNavigate}
           />
           {(message.citations?.length ?? 0) > 0 && (

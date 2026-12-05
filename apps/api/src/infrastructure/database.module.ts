@@ -9,11 +9,13 @@ export function buildDatabaseOptions(
   appEnvironment: Environment["APP_ENV"],
   uri: string,
 ): MongooseModuleOptions {
+  // sanitizeFilter is deliberately not set: Mongoose 9.11 ignored it here and
+  // from 9.11.4 it would silently rewrite every internal `$in`/`$ne` filter.
+  // Operator injection is stopped by the whitelisting ValidationPipe.
   const commonOptions: MongooseModuleOptions = {
     uri,
     serverSelectionTimeoutMS: 5_000,
     autoIndex: !isDeployedEnvironment(appEnvironment),
-    sanitizeFilter: true,
   };
 
   // Docker Desktop advertises the Compose-only `mongodb` hostname for the

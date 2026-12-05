@@ -5,16 +5,11 @@ import { AiChatStatus } from "./ai-chat-status";
 import { AiMessageInput } from "./ai-message-input";
 import { AiMessageList, type AiUiMessage } from "./ai-message-list";
 
-const suggestions = [
-  "Tìm áo màu đen size M",
-  "Cho xem váy dưới 1 triệu",
-  "Tìm sản phẩm màu kem",
-] as const;
-
 export function AiChatPanel({
   open,
   loading,
   messages,
+  suggestions,
   onClose,
   onRetry,
   onSubmit,
@@ -22,6 +17,7 @@ export function AiChatPanel({
   open: boolean;
   loading: boolean;
   messages: readonly AiUiMessage[];
+  suggestions: readonly string[];
   onClose: () => void;
   onRetry: (() => void) | null;
   onSubmit: (message: string) => void;

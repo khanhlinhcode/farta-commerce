@@ -185,7 +185,7 @@ const environmentSchema = z
       .default("false")
       .transform((value) => value === "true"),
     AI_RAG_RETRIEVAL_PROFILE: z
-      .enum(["deterministic-local", "staging-ngram-v1"])
+      .enum(["deterministic-local", "staging-ngram-v1", "atlas-vector-v1"])
       .default("deterministic-local"),
     AI_CONVERSATION_TTL_SECONDS: z.coerce
       .number()
@@ -197,8 +197,12 @@ const environmentSchema = z
       .enum(["true", "false"])
       .default("false")
       .transform((value) => value === "true"),
+    SEPAY_PRODUCTION_APPROVED: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
     SEPAY_BANK_NAME: z.string().trim().max(80).default(""),
-    SEPAY_ACCOUNT_NUMBER: z.string().trim().max(80).default(""),
+    SEPAY_ACCOUNT_NUMBER: z.string().trim().default(""),
     SEPAY_ACCOUNT_HOLDER: z.string().trim().max(160).default(""),
     SEPAY_WEBHOOK_SECRET: z.string().default(""),
     SEPAY_WEBHOOK_TOLERANCE_SECONDS: z.coerce
@@ -207,11 +211,6 @@ const environmentSchema = z
       .min(30)
       .max(900)
       .default(300),
-    SEPAY_PAYMENT_CODE_PREFIX: z
-      .string()
-      .trim()
-      .regex(/^[A-Z][A-Z0-9]{1,9}$/)
-      .default("FAR"),
     SEPAY_DEPOSIT_MODE: z
       .enum(["DISABLED", "FIXED", "PERCENTAGE"])
       .default("DISABLED"),
@@ -309,6 +308,28 @@ const environmentSchema = z
       });
     }
 
+    if (
+      environment.SEPAY_PRODUCTION_APPROVED &&
+      environment.APP_ENV !== "production"
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["SEPAY_PRODUCTION_APPROVED"],
+        message:
+          "The SePay production approval gate is valid only in production.",
+      });
+    }
+    if (
+      environment.APP_ENV === "production" &&
+      environment.SEPAY_ENABLED &&
+      !environment.SEPAY_PRODUCTION_APPROVED
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["SEPAY_PRODUCTION_APPROVED"],
+        message: "Production SePay requires the explicit approval gate.",
+      });
+    }
     if (environment.SEPAY_ENABLED) {
       for (const key of [
         "SEPAY_BANK_NAME",
@@ -322,6 +343,13 @@ const environmentSchema = z
             message: "SePay payment instructions require this value.",
           });
         }
+      }
+      if (!/^[0-9]{6,34}$/.test(environment.SEPAY_ACCOUNT_NUMBER)) {
+        context.addIssue({
+          code: "custom",
+          path: ["SEPAY_ACCOUNT_NUMBER"],
+          message: "SePay account number must contain 6 to 34 digits.",
+        });
       }
       if (environment.SEPAY_WEBHOOK_SECRET.length < 32) {
         context.addIssue({

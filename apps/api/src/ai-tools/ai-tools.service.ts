@@ -1,13 +1,17 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import type {
   AiAvailability,
   AiProductReference,
   AiToolResponse,
 } from "@farta/types";
+import type { RecommendationResult as RankedRecommendationResult } from "../recommendations/recommendation.types";
 
 import { ProductsService } from "../products/products.service";
+import { RecommendationsService } from "../recommendations/recommendations.service";
 import type {
+  CompleteLookToolDto,
   ProductAvailabilityToolDto,
+  RelatedProductsToolDto,
   SearchProductsToolDto,
 } from "./dto/ai-tool.dto";
 import {
@@ -21,6 +25,9 @@ type PublicProduct = Awaited<ReturnType<ProductsService["getPublicBySlug"]>>;
 export class AiToolsService {
   constructor(
     @Inject(ProductsService) private readonly products: ProductsService,
+    @Optional()
+    @Inject(RecommendationsService)
+    private readonly recommendations?: RecommendationsService,
   ) {}
 
   async search(input: SearchProductsToolDto): Promise<AiToolResponse> {
@@ -64,7 +71,6 @@ export class AiToolsService {
         (!size || normalizeCatalogSize(variant.size) === size),
     );
     const variant = variants[0];
-
     if (variants.length !== 1 || !variant) {
       return {
         tool: "get_product_availability",
@@ -78,11 +84,9 @@ export class AiToolsService {
         },
       };
     }
-
-    const narrowed = { ...product, variants };
     return {
       tool: "get_product_availability",
-      products: [this.toReference(narrowed)],
+      products: [this.toReference({ ...product, variants })],
       availabilityResolution: {
         status: "MATCHED",
         productSlug: product.slug,
@@ -90,6 +94,64 @@ export class AiToolsService {
         size,
         availability: variant.availability,
       },
+    };
+  }
+
+  async related(input: RelatedProductsToolDto): Promise<AiToolResponse> {
+    const { slug, ...constraints } = input;
+    const recommendations =
+      await this.requireRecommendations().getRecommendations({
+        ...constraints,
+        anchorSlug: slug,
+        mode: "RELATED",
+      });
+    return this.recommendationResponse("related_products", recommendations);
+  }
+
+  async completeLook(input: CompleteLookToolDto): Promise<AiToolResponse> {
+    const { anchorProductSlug, maxBudgetVnd, ...constraints } = input;
+    const recommendations =
+      await this.requireRecommendations().getRecommendations({
+        ...constraints,
+        ...(anchorProductSlug ? { anchorSlug: anchorProductSlug } : {}),
+        ...(maxBudgetVnd !== undefined ? { budgetVnd: maxBudgetVnd } : {}),
+        mode: "COMPLETE_LOOK",
+      });
+    return this.recommendationResponse("complete_look", recommendations);
+  }
+
+  private requireRecommendations(): RecommendationsService {
+    if (!this.recommendations) {
+      throw new Error("Recommendation service unavailable.");
+    }
+    return this.recommendations;
+  }
+
+  private recommendationResponse(
+    tool: "related_products" | "complete_look",
+    recommendations: ReadonlyArray<RankedRecommendationResult>,
+  ): AiToolResponse {
+    return {
+      tool,
+      products: recommendations.map(({ product }) => product),
+      recommendations: recommendations.map(
+        ({
+          product,
+          slot,
+          score,
+          reasonCodes,
+          evidenceCodes,
+          availability,
+        }) => ({
+          product,
+          ...(slot ? { slot } : {}),
+          score,
+          reasonCodes,
+          evidenceCodes,
+          availability,
+          source: "CONTENT" as const,
+        }),
+      ),
     };
   }
 

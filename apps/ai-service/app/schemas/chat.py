@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 
 def to_camel(value: str) -> str:
@@ -13,6 +13,7 @@ class ApiModel(BaseModel):
 
 
 Availability = Literal["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK"]
+OutfitSlot = Literal["TOP", "BOTTOM", "DRESS", "OUTERWEAR", "SHOES", "ACCESSORY"]
 AvailabilityResolutionStatus = Literal["MATCHED", "NOT_FOUND", "AMBIGUOUS"]
 KnowledgeSourceType = Literal[
     "PRODUCT",
@@ -69,7 +70,11 @@ class KnowledgeCitation(ApiModel):
     source_type: KnowledgeSourceType
     source_id: str = Field(min_length=1, max_length=160)
     title: str = Field(min_length=1, max_length=200)
-    canonical_path: str = Field(pattern=r"^/\S{1,499}$", max_length=500)
+    # Same grammar as apps/api/src/common/internal-path.ts.
+    canonical_path: str = Field(
+        pattern=r"^/(?:[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*)?/?$",
+        max_length=500,
+    )
     chunk_id: str = Field(pattern=r"^ragchunk_[a-f0-9]{64}$", max_length=80)
     chunk_ordinal: int = Field(ge=0, le=10_000)
     excerpt: str = Field(min_length=1, max_length=4_000)
@@ -77,12 +82,20 @@ class KnowledgeCitation(ApiModel):
     source_updated_at: str = Field(min_length=20, max_length=40)
     content_trust: Literal["UNTRUSTED_PUBLIC_CONTENT"]
 
-    @field_validator("canonical_path")
-    @classmethod
-    def validate_canonical_path(cls, value: str) -> str:
-        if value.startswith("//") or ".." in value:
-            raise ValueError("Canonical citation path is invalid.")
-        return value
+
+class OutfitItem(ApiModel):
+    product_slug: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=120)
+    slot: OutfitSlot
+    reason_codes: list[
+        Literal[
+            "CATEGORY_MATCH",
+            "OCCASION_MATCH",
+            "PALETTE_MATCH",
+            "MATERIAL_MATCH",
+            "BUDGET_MATCH",
+            "AVAILABLE",
+        ]
+    ] = Field(default_factory=list, max_length=8)
 
 
 class InternalChatResponse(ApiModel):
@@ -93,6 +106,11 @@ class InternalChatResponse(ApiModel):
     message: str
     products: list[ProductReference] = Field(default_factory=list, max_length=12)
     citations: list[KnowledgeCitation] = Field(default_factory=list, max_length=8)
+    # Omitted when empty: Commerce API releases before the outfit contract
+    # validate replies strictly and reject an unknown "outfit" key.
+    outfit: list[OutfitItem] = Field(
+        default_factory=list, max_length=6, exclude_if=lambda items: not items
+    )
     error: ChatError | None = None
 
 
@@ -139,14 +157,27 @@ class ToolAvailabilityResolution(ApiModel):
     availability: Availability | None = None
 
 
+class RecommendationResult(ApiModel):
+    product: ProductReference
+    slot: OutfitSlot | None = None
+    score: float = Field(ge=0)
+    reason_codes: list[str] = Field(default_factory=list, max_length=8)
+    evidence_codes: list[str] = Field(default_factory=list, max_length=8)
+    availability: Availability
+    source: Literal["CONTENT"]
+
+
 class ToolResponse(ApiModel):
     tool: Literal[
         "search_products",
         "get_product_details",
         "get_product_availability",
+        "related_products",
+        "complete_look",
     ]
     products: list[ProductReference] = Field(default_factory=list, max_length=12)
     availability_resolution: ToolAvailabilityResolution | None = None
+    recommendations: list[RecommendationResult] = Field(default_factory=list, max_length=12)
 
 
 class KnowledgeToolResponse(ApiModel):
