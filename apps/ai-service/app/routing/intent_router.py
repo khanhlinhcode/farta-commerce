@@ -106,8 +106,11 @@ def is_outfit_request(message: str) -> bool:
 class IntentRouter:
     _product_url = re.compile(r"/product/([a-z0-9]+(?:-[a-z0-9]+)*)")
     _size = re.compile(r"\b(?:size|co)\s+([a-z0-9]{1,4})\b", re.IGNORECASE)
+    # Group 3 is the "5" of "1tr5"; it must be written without a space.
     _price = re.compile(
-        r"(?:duoi|toi da|khong qua|ngan sach)\s*([0-9]+(?:[.,][0-9]+)?)\s*(k|tr|trieu)?"
+        r"(?:duoi|toi da|khong qua|ngan sach)\s*([0-9]+(?:[.,][0-9]+)*)"
+        r"(?:\s*(trieu|tr)([1-9])?(?!\w)|\s*(nghin|ngan|k|dong|vnd|d)(?!\w))?"
+        r"(?![0-9])"
     )
     _colors = {
         "đen": "Đen",
@@ -355,22 +358,31 @@ class IntentRouter:
         normalized = self._normalize(message)
         matchable = _fold(normalized)
         color = self._color(normalized)
+        occasion = next(
+            (
+                occasion
+                for occasion, terms in _OCCASIONS
+                if any(_has_word(matchable, term) for term in terms)
+            ),
+            None,
+        )
+        budget = self._max_price(matchable)
+        # "Set đồ đi tiệc" is a new look; only build around the current item when
+        # the shopper points at it or gives no other constraint.
+        points_at_item = _has_word(normalized, "đó") or any(
+            _has_word(matchable, term) for term in ("nay", "voi", "cung")
+        )
+        if (occasion or budget) and not points_at_item:
+            slug = None
         return RouteDecision(
             "COMPLETE_LOOK",
             "agent",
             "complete_look",
             CompleteLookArgs(
                 anchor_product_slug=slug,
-                occasion=next(
-                    (
-                        occasion
-                        for occasion, terms in _OCCASIONS
-                        if any(_has_word(matchable, term) for term in terms)
-                    ),
-                    None,
-                ),
+                occasion=occasion,
                 palette=[_NORMALIZED_COLORS[color]] if color else [],
-                max_budget_vnd=self._max_price(matchable),
+                max_budget_vnd=budget,
             ),
         )
 
@@ -397,10 +409,19 @@ class IntentRouter:
         match = self._price.search(value)
         if not match:
             return None
-        amount = float(match.group(1).replace(",", "."))
-        suffix = match.group(2)
-        multiplier = 1_000_000 if suffix in {"tr", "trieu"} else 1_000 if suffix == "k" else 1
-        return int(amount * multiplier)
+        number, million, tenth, unit = match.groups()
+        if million is None and re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", number):
+            amount = float(re.sub(r"[.,]", "", number))
+        elif len(re.findall(r"[.,]", number)) <= 1:
+            amount = float(number.replace(",", "."))
+        else:
+            return None
+        if million:
+            return int((amount + int(tenth or 0) / 10) * 1_000_000)
+        if unit in {"nghin", "ngan", "k"}:
+            return int(amount * 1_000)
+        # "dưới 500" is shorthand for 500.000.
+        return int(amount * 1_000 if amount < 10_000 else amount)
 
     def _product_knowledge_query(self, value: str, slug: str | None) -> str | None:
         cleaned = value
@@ -437,6 +458,6 @@ class IntentRouter:
             "san pham",
             "mau",
         ):
-            cleaned = cleaned.replace(token, " ")
+            cleaned = re.sub(rf"(?<!\w){re.escape(token)}(?!\w)", " ", cleaned)
         cleaned = " ".join(cleaned.split()).strip(" ,.?")
         return cleaned[:100] or None

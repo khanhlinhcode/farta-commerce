@@ -265,3 +265,44 @@ def test_vietnamese_occasions_map_to_catalog_values(message, occasion):
 def test_citation_paths_must_be_plain_internal_paths(path):
     with pytest.raises(ValueError):
         KnowledgeCitation(**{**CITATION.model_dump(), "canonical_path": path})
+
+
+@pytest.mark.parametrize(
+    "message, keyword, max_price",
+    [
+        ("Cho xem váy dưới 2 triệu", "đầm", 2_000_000),
+        ("Tìm áo dưới 1,5 triệu", "áo", 1_500_000),
+        ("tim ao duoi 500 nghin", "áo", 500_000),
+        ("Tìm áo dưới 500", "áo", 500_000),
+        ("Tìm giày dưới 900.000đ", "giay", 900_000),
+        ("Tìm đầm dưới 1.200.000 đồng", "dam", 1_200_000),
+        ("Tìm quần denim dưới 900k", "quần denim", 900_000),
+    ],
+)
+def test_vietnamese_budgets_are_parsed_and_removed_from_the_keyword(message, keyword, max_price):
+    arguments = IntentRouter().route(message, []).arguments
+
+    assert (arguments.keyword, arguments.max_price) == (keyword, max_price)
+
+
+@pytest.mark.parametrize(
+    "message, anchored",
+    [
+        ("Phối đồ với mẫu này", True),
+        ("Mặc gì phối với áo đó đi làm?", True),
+        ("Phối đồ", True),
+        ("Gợi ý phối đồ đi làm dưới 3 triệu", False),
+        ("Gợi ý set đồ đi tiệc", False),
+    ],
+)
+async def test_a_look_is_built_around_the_item_only_when_asked(message, anchored):
+    commerce = Commerce()
+    result = await run(commerce, message, ["tee"])
+
+    assert commerce.calls[0][0] == "complete_look"
+    assert commerce.calls[0][1].anchor_product_slug == ("tee" if anchored else None)
+    assert ("mẫu bạn đang xem" in result.message) is anchored
+
+
+def test_short_million_form_is_read_as_a_tenth():
+    assert IntentRouter().route("Tìm áo dưới 1tr5", []).arguments.max_price == 1_500_000

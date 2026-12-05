@@ -162,7 +162,12 @@ def _render(executor, request, decision: RouteDecision, dependencies: AgentDepen
     if tool == "complete_look":
         outfit = [dependencies.outfit_by_slug.get(product.slug) for product in products]
         occasion = OCCASION_LABELS.get(decision.arguments.occasion or "")
-        lines = [f"Gợi ý phối đồ{f' cho {occasion}' if occasion else ''}:"]
+        title = (
+            "Gợi ý phối cùng mẫu bạn đang xem"
+            if decision.arguments.anchor_product_slug
+            else "Gợi ý set đồ"
+        )
+        lines = [f"{title}{f' cho {occasion}' if occasion else ''}:"]
         for product, item in zip(products, outfit, strict=True):
             label = SLOT_LABELS.get(item.slot, "Món") if item else "Món"
             reasons = [
