@@ -114,9 +114,16 @@ export type AiRecommendationEvidenceCode =
   | "SEMANTIC_AVAILABILITY"
   | "COMPATIBILITY_METADATA";
 
+export type OutfitSlot =
+  | "TOP"
+  | "BOTTOM"
+  | "DRESS"
+  | "OUTERWEAR"
+  | "SHOES"
+  | "ACCESSORY";
+
 export type CompleteLookContext = {
   anchorProductSlug?: string;
-  anchorCategory?: string;
   occasion?: string;
   requiredSlots: ReadonlyArray<string>;
   palette: ReadonlyArray<string>;
@@ -128,6 +135,7 @@ export type CompleteLookContext = {
 
 export type RecommendationResult = {
   product: AiProductReference;
+  slot?: OutfitSlot;
   score: number;
   reasonCodes: ReadonlyArray<AiRecommendationReasonCode>;
   evidenceCodes: ReadonlyArray<AiRecommendationEvidenceCode>;

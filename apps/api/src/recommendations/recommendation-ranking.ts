@@ -18,50 +18,52 @@ export function rankRecommendations(
       SELLABLE_AVAILABILITY.has(candidate.availability) &&
       !unique.has(candidate.id) &&
       candidate.id !== context.productId &&
-      (!context.occasion || normalize(candidate.occasion) === normalize(context.occasion)) &&
-      (context.requiredSlots ?? []).every((slot) =>
-        (candidate.tags ?? []).some((tag) => normalize(tag) === normalize(slot)),
-      ) &&
-      (context.palette ?? []).every((color) =>
-        normalize(candidate.normalizedColor) === normalize(color) ||
-        (candidate.tags ?? []).some((tag) => normalize(tag) === normalize(color)),
-      ) &&
-      (context.compatibleStyles ?? []).every((style) =>
-        normalize(candidate.cutStyle) === normalize(style) ||
-        (candidate.tags ?? []).some((tag) => normalize(tag) === normalize(style)),
-      ) &&
-      (context.compatibleMaterials ?? []).every((material) =>
-        normalize(candidate.material) === normalize(material) ||
-        (candidate.tags ?? []).some((tag) => normalize(tag) === normalize(material)),
-      )
+      (!context.occasion ||
+        normalize(candidate.occasion) === normalize(context.occasion)) &&
+      ((context.palette ?? []).length === 0 ||
+        (context.palette ?? []).some(
+          (color) =>
+            normalize(candidate.normalizedColor) === normalize(color) ||
+            (candidate.tags ?? []).some(
+              (tag) => normalize(tag) === normalize(color),
+            ),
+        )) &&
+      ((context.compatibleStyles ?? []).length === 0 ||
+        (context.compatibleStyles ?? []).some(
+          (style) =>
+            normalize(candidate.cutStyle) === normalize(style) ||
+            (candidate.tags ?? []).some(
+              (tag) => normalize(tag) === normalize(style),
+            ),
+        )) &&
+      ((context.compatibleMaterials ?? []).length === 0 ||
+        (context.compatibleMaterials ?? []).some(
+          (material) =>
+            normalize(candidate.material) === normalize(material) ||
+            (candidate.tags ?? []).some(
+              (tag) => normalize(tag) === normalize(material),
+            ),
+        ))
     ) {
       unique.set(candidate.id, candidate);
     }
   }
 
-  if (
-    context.mode === "COMPLETE_LOOK" &&
-    candidates.some(
-      (candidate) =>
-        !candidate.occasion || !candidate.material || !candidate.cutStyle,
-    )
-  ) {
-    return [];
-  }
-
   return [...unique.values()]
-    .filter((candidate) =>
-      context.mode !== "COMPLETE_LOOK" ||
-      Boolean(candidate.occasion && candidate.material && candidate.cutStyle),
-    )
     .map((candidate) => {
       const reasons: string[] = [];
       let score = 0;
-      if (context.category && normalize(candidate.category) === normalize(context.category)) {
+      if (
+        context.category &&
+        normalize(candidate.category) === normalize(context.category)
+      ) {
         score += 4;
         reasons.push("CATEGORY_MATCH");
       }
-      if (context.occasion && normalize(candidate.occasion) === normalize(context.occasion)) {
+      if (
+        context.occasion &&
+        normalize(candidate.occasion) === normalize(context.occasion)
+      ) {
         score += 3;
         reasons.push("OCCASION_MATCH");
       }
@@ -75,12 +77,16 @@ export function rankRecommendations(
           reasons.push("QUERY_MATCH");
         }
       }
-      if (context.budgetVnd !== undefined && candidate.priceVnd <= context.budgetVnd) {
+      if (
+        context.budgetVnd !== undefined &&
+        candidate.priceVnd <= context.budgetVnd
+      ) {
         score += 1;
         reasons.push("BUDGET_MATCH");
       }
-      const reasonCodes = reasons.filter((reason): reason is RecommendationResult["reasonCodes"][number] =>
-        ["CATEGORY_MATCH", "OCCASION_MATCH", "BUDGET_MATCH"].includes(reason),
+      const reasonCodes = reasons.filter(
+        (reason): reason is RecommendationResult["reasonCodes"][number] =>
+          ["CATEGORY_MATCH", "OCCASION_MATCH", "BUDGET_MATCH"].includes(reason),
       );
       return {
         product: candidate,
@@ -97,16 +103,27 @@ export function rankRecommendations(
     })
     .sort(
       (left, right) =>
-        right.score - left.score || left.product.slug.localeCompare(right.product.slug),
+        right.score - left.score ||
+        left.product.slug.localeCompare(right.product.slug),
     )
     .slice(0, Math.max(0, Math.min(context.limit, 20)))
-    .map(({ product, score, reasons, reasonCodes, evidenceCodes, availability, source }) => ({
-      product,
-      score,
-      reasons,
-      reasonCodes,
-      evidenceCodes,
-      availability,
-      source,
-    }));
+    .map(
+      ({
+        product,
+        score,
+        reasons,
+        reasonCodes,
+        evidenceCodes,
+        availability,
+        source,
+      }) => ({
+        product,
+        score,
+        reasons,
+        reasonCodes,
+        evidenceCodes,
+        availability,
+        source,
+      }),
+    );
 }

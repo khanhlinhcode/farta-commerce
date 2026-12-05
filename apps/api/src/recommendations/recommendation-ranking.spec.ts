@@ -36,7 +36,11 @@ describe("rankRecommendations", () => {
         mode: "RELATED",
       },
       [
-        product({ id: "p-2", slug: "unavailable", availability: "OUT_OF_STOCK" }),
+        product({
+          id: "p-2",
+          slug: "unavailable",
+          availability: "OUT_OF_STOCK",
+        }),
         product({ id: "p-1" }),
         product({ id: "p-1" }),
         product({
@@ -53,16 +57,11 @@ describe("rankRecommendations", () => {
     expect(result.map(({ product }) => product.id)).toEqual(["p-1", "p-3"]);
     expect(result[0]?.source).toBe("CONTENT");
     expect(result[0]?.reasons).toEqual(
-      expect.arrayContaining(["CATEGORY_MATCH", "OCCASION_MATCH", "QUERY_MATCH"]),
+      expect.arrayContaining([
+        "CATEGORY_MATCH",
+        "OCCASION_MATCH",
+        "QUERY_MATCH",
+      ]),
     );
-  });
-
-  it("returns an explicit incomplete metadata result for complete-look mode", () => {
-    const result = rankRecommendations(
-      { mode: "COMPLETE_LOOK", limit: 4 },
-      [product({ occasion: null, material: null, cutStyle: null })],
-    );
-
-    expect(result).toEqual([]);
   });
 });

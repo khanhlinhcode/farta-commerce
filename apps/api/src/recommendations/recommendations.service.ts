@@ -2,11 +2,13 @@ import { Inject, Injectable } from "@nestjs/common";
 import type { AiAvailability, AiProductReference } from "@farta/types";
 
 import { ProductsService } from "../products/products.service";
+import { composeOutfit } from "./outfit-ranking";
 import { rankRecommendations } from "./recommendation-ranking";
-import type {
-  RecommendationCandidate,
-  RecommendationContext,
-  RecommendationResult,
+import {
+  SELLABLE_AVAILABILITY,
+  type RecommendationCandidate,
+  type RecommendationContext,
+  type RecommendationResult,
 } from "./recommendation.types";
 
 @Injectable()
@@ -19,21 +21,84 @@ export class RecommendationsService {
   async getRecommendations(
     context: RecommendationContext,
   ): Promise<RecommendationResult[]> {
+    const anchor = context.anchorSlug
+      ? toCandidate(await this.products.getPublicBySlug(context.anchorSlug))
+      : undefined;
+    const outfit = context.mode === "COMPLETE_LOOK";
+    // An outfit spans categories, so only similar-item lookups filter by one.
+    const category = outfit
+      ? undefined
+      : (context.category ?? anchor?.category ?? undefined);
     const page = await this.products.listPublic({
-      ...(context.category ? { category: context.category } : {}),
+      ...(category ? { category } : {}),
       ...(context.query ? { q: context.query } : {}),
       ...(context.budgetVnd !== undefined
         ? { maxPrice: context.budgetVnd }
         : {}),
       page: 1,
-      limit: Math.min(Math.max(context.limit * 3, 1), 60),
+      // simplified: ranks the newest 60 public products; add a precomputed
+      // candidate index once the catalog outgrows that window.
+      limit: 60,
       sort: "newest",
     });
-    return rankRecommendations(context, page.items.map(toCandidate));
+    const candidates = page.items.map(toCandidate);
+    if (outfit) {
+      return strip(
+        composeOutfit(
+          { ...context, ...(anchor ? { anchor } : {}) },
+          candidates,
+        ),
+      );
+    }
+    return strip(
+      rankRecommendations(
+        {
+          ...context,
+          ...(anchor ? { productId: anchor.id } : {}),
+          ...(category ? { category } : {}),
+        },
+        candidates,
+      ),
+    );
   }
 }
 
-function toCandidate(product: Awaited<ReturnType<ProductsService["listPublic"]>>["items"][number]): RecommendationCandidate {
+const strip = (results: RecommendationResult[]) =>
+  results.map((result) => ({
+    ...result,
+    product: toPublicReference(result.product as RecommendationCandidate),
+  }));
+
+export function toPublicReference(
+  candidate: RecommendationCandidate,
+): AiProductReference {
+  const {
+    id,
+    slug,
+    name,
+    shortDescription,
+    imageUrl,
+    priceVnd,
+    maxPriceVnd,
+    availability,
+    variants,
+  } = candidate;
+  return {
+    id,
+    slug,
+    name,
+    shortDescription,
+    imageUrl,
+    priceVnd,
+    maxPriceVnd,
+    availability,
+    variants,
+  };
+}
+
+function toCandidate(
+  product: Awaited<ReturnType<ProductsService["listPublic"]>>["items"][number],
+): RecommendationCandidate {
   const availability = overallAvailability(
     product.variants.map((variant) => variant.availability),
   );
@@ -61,6 +126,15 @@ function toCandidate(product: Awaited<ReturnType<ProductsService["listPublic"]>>
     category: product.categories[0]?.slug ?? null,
     tags: product.tags,
     normalizedColor: product.variants[0]?.normalizedColor ?? null,
+    colors: [
+      ...new Set(
+        product.variants
+          .filter((variant) => SELLABLE_AVAILABILITY.has(variant.availability))
+          .flatMap((variant) =>
+            variant.normalizedColor ? [variant.normalizedColor] : [],
+          ),
+      ),
+    ],
     occasion: product.occasion,
     material: product.material,
     cutStyle: product.cutStyle,

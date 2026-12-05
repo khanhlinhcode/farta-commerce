@@ -1,12 +1,14 @@
 import type { AiAvailability, AiProductReference } from "@farta/types";
 
-export type RecommendationMode =
-  | "RELATED"
-  | "COMPLETE_LOOK"
-  | "PERSONALIZED";
+export type RecommendationMode = "RELATED" | "COMPLETE_LOOK" | "PERSONALIZED";
+
+export type OutfitSlot =
+  "TOP" | "BOTTOM" | "DRESS" | "OUTERWEAR" | "SHOES" | "ACCESSORY";
 
 export type RecommendationContext = {
   productId?: string;
+  /** Public slug of the item the shopper is looking at. */
+  anchorSlug?: string;
   category?: string;
   query?: string;
   occasion?: string;
@@ -23,6 +25,8 @@ export type RecommendationCandidate = AiProductReference & {
   category?: string | null;
   tags?: ReadonlyArray<string>;
   normalizedColor?: string | null;
+  /** Normalized colors of the variants that can currently be bought. */
+  colors?: ReadonlyArray<string>;
   occasion?: string | null;
   material?: string | null;
   cutStyle?: string | null;
@@ -30,10 +34,16 @@ export type RecommendationCandidate = AiProductReference & {
 
 export type RecommendationResult = {
   product: AiProductReference;
+  slot?: OutfitSlot;
   score: number;
   reasons: string[];
   reasonCodes: ReadonlyArray<
-    "CATEGORY_MATCH" | "OCCASION_MATCH" | "PALETTE_MATCH" | "MATERIAL_MATCH" | "BUDGET_MATCH" | "AVAILABLE"
+    | "CATEGORY_MATCH"
+    | "OCCASION_MATCH"
+    | "PALETTE_MATCH"
+    | "MATERIAL_MATCH"
+    | "BUDGET_MATCH"
+    | "AVAILABLE"
   >;
   evidenceCodes: ReadonlyArray<
     "PUBLIC_ACTIVE_PRODUCT" | "SEMANTIC_AVAILABILITY" | "COMPATIBILITY_METADATA"

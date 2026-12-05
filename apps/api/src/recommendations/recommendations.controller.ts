@@ -1,15 +1,27 @@
 import { Controller, Get, Inject, Query } from "@nestjs/common";
 import { Type } from "class-transformer";
-import { IsIn, IsInt, IsOptional, IsString, Max, Min } from "class-validator";
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from "class-validator";
 
-import { RecommendationsService as RecommendationsServiceToken } from "./recommendations.service";
-import type { RecommendationsService } from "./recommendations.service";
+import { RecommendationsService } from "./recommendations.service";
 import type { RecommendationMode } from "./recommendation.types";
 
 class RecommendationQueryDto {
-  @IsOptional() @IsString() category?: string;
-  @IsOptional() @IsString() query?: string;
-  @IsOptional() @IsString() occasion?: string;
+  @IsOptional()
+  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  @MaxLength(120)
+  productSlug?: string;
+  @IsOptional() @IsString() @MaxLength(120) category?: string;
+  @IsOptional() @IsString() @MaxLength(100) query?: string;
+  @IsOptional() @IsString() @MaxLength(80) occasion?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) budgetVnd?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(20) limit = 6;
   @IsOptional()
@@ -20,12 +32,15 @@ class RecommendationQueryDto {
 @Controller("recommendations")
 export class RecommendationsController {
   constructor(
-    @Inject(RecommendationsServiceToken)
+    @Inject(RecommendationsService)
     private readonly recommendations: RecommendationsService,
   ) {}
 
   @Get()
-  get(@Query() query: RecommendationQueryDto) {
-    return this.recommendations.getRecommendations(query);
+  get(@Query() { productSlug, ...query }: RecommendationQueryDto) {
+    return this.recommendations.getRecommendations({
+      ...query,
+      ...(productSlug ? { anchorSlug: productSlug } : {}),
+    });
   }
 }
