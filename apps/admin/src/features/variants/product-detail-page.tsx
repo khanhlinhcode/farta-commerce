@@ -18,6 +18,7 @@ import {
   type ProductInput,
 } from "../products/product-schema";
 import {
+  CATALOG_NORMALIZED_COLORS,
   variantSchema,
   type VariantFormInput,
   type VariantInput,
@@ -302,22 +303,7 @@ export function ProductDetailPage() {
           <label>
             Màu chuẩn
             <select {...form.register("normalizedColor")}>
-              {[
-                "black",
-                "white",
-                "cream",
-                "beige",
-                "gray",
-                "navy",
-                "blue",
-                "green",
-                "brown",
-                "red",
-                "pink",
-                "yellow",
-                "orange",
-                "purple",
-              ].map((color) => (
+              {CATALOG_NORMALIZED_COLORS.map((color) => (
                 <option key={color} value={color}>
                   {color}
                 </option>

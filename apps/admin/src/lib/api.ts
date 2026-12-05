@@ -1,3 +1,15 @@
+import {
+  PRODUCT_CUT_STYLES,
+  PRODUCT_MATERIALS,
+  PRODUCT_OCCASIONS,
+} from "../features/products/product-schema";
+import { CATALOG_NORMALIZED_COLORS } from "../features/variants/variant-schema";
+
+export type CatalogOccasion = (typeof PRODUCT_OCCASIONS)[number];
+export type CatalogMaterial = (typeof PRODUCT_MATERIALS)[number];
+export type CatalogCutStyle = (typeof PRODUCT_CUT_STYLES)[number];
+export type CatalogNormalizedColor = (typeof CATALOG_NORMALIZED_COLORS)[number];
+
 export type AdminUser = {
   id: string;
   email: string;
@@ -28,9 +40,9 @@ export type Product = {
   mediaIds: string[];
   shortDescription: string | null;
   description: string | null;
-  occasion: string | null;
-  material: string | null;
-  cutStyle: string | null;
+  occasion: CatalogOccasion | null;
+  material: CatalogMaterial | null;
+  cutStyle: CatalogCutStyle | null;
   recommendationReady: boolean;
   tags: string[];
   seo: { title: string | null; description: string | null };
@@ -41,7 +53,7 @@ export type Variant = {
   id: string;
   sku: string;
   color: string;
-  normalizedColor: string | null;
+  normalizedColor: CatalogNormalizedColor | null;
   size: string;
   price: number;
   compareAtPrice: number | null;
@@ -317,9 +329,9 @@ export const adminApi = {
       description: string | null;
       categoryIds: string[];
       status: string;
-      occasion?: string | null;
-      material?: string | null;
-      cutStyle?: string | null;
+      occasion?: CatalogOccasion | null;
+      material?: CatalogMaterial | null;
+      cutStyle?: CatalogCutStyle | null;
       tags: string[];
       coverMediaId: string | null;
       mediaIds: string[];
@@ -339,7 +351,7 @@ export const adminApi = {
     input: {
       sku: string;
       color: string;
-      normalizedColor: string;
+      normalizedColor: CatalogNormalizedColor;
       colorCode?: string | null;
       size: string;
       price: number;
@@ -358,7 +370,7 @@ export const adminApi = {
     input: Partial<{
       sku: string;
       color: string;
-      normalizedColor: string | null;
+      normalizedColor: CatalogNormalizedColor | null;
       colorCode: string | null;
       size: string;
       price: number;

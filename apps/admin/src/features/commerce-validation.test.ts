@@ -44,6 +44,17 @@ describe("Admin commerce form contracts", () => {
     expect(result.success && result.data.cutStyle).toBeUndefined();
   });
 
+  it("keeps API catalog contracts bounded", () => {
+    const product = productSchema.safeParse({
+      name: "Essential Tee", categoryIds: ["category-1"], occasion: "unknown", status: "DRAFT",
+    });
+    const variant = variantSchema.safeParse({
+      sku: "FAR-TEE-BLK-M", color: "Black", normalizedColor: "unknown", size: "M", price: 299_000, lowStockThreshold: 5,
+    });
+    expect(product.success).toBe(false);
+    expect(variant.success).toBe(false);
+  });
+
   it("accepts valid catalog values and rejects invalid values", () => {
     const valid = productSchema.safeParse({
       name: "Essential Tee",
