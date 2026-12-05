@@ -35,18 +35,25 @@ test("guest uses the live Product Advisor and opens an authoritative product", a
   ).toBeVisible();
 });
 
-test("provider-off advice fails closed without fabricating recommendations", async ({
+test("provider-off advice suggests only authoritative products", async ({
   page,
 }) => {
+  test.skip(providerMode !== "off", "Covers the provider-off advisor only.");
   await page.goto("/");
   await page.getByRole("button", { name: "Mở FARTA Product Advisor" }).click();
-  await page
-    .getByLabel("Câu hỏi về sản phẩm")
-    .fill("Tư vấn một outfit thanh lịch cho buổi tối cuối tuần");
+  const dialog = page.getByRole("dialog", { name: "Product Advisor" });
+  await page.getByLabel("Câu hỏi về sản phẩm").fill("Gợi ý phối đồ đi làm");
   await page.getByRole("button", { name: "Gửi câu hỏi" }).click();
 
-  await expect(page.getByText(/Trợ lý tư vấn đang tạm tắt/)).toBeVisible();
-  await expect(page.getByLabel("Sản phẩm từ hệ thống FARTA")).toHaveCount(0);
+  await expect(
+    dialog.getByText(/^Gợi ý set đồ|chưa ghép được set/),
+  ).toBeVisible();
+
+  await page.getByLabel("Câu hỏi về sản phẩm").fill("Tìm áo màu đen size M");
+  await page.getByRole("button", { name: "Gửi câu hỏi" }).click();
+  await expect(
+    dialog.getByRole("heading", { name: seed.productName }),
+  ).toBeVisible();
 });
 
 test("Product Advisor is mobile-safe, restores focus, and stays outside checkout", async ({
