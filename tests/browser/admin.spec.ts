@@ -35,7 +35,7 @@ test("Staff login UI reports invalid credentials without exposing internals", as
 test("Staff can inspect seeded catalog and inventory", async ({ page }) => {
   await loginStaff(page);
   await page.getByRole("link", { name: "Sản phẩm" }).click();
-  await expect(page.getByText(seed.productName)).toBeVisible();
+  await expect(page.getByText(seed.productName, { exact: true })).toBeVisible();
   await page
     .getByRole("row", { name: new RegExp(seed.productName) })
     .getByRole("link", { name: "Variants & tồn kho" })
