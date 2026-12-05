@@ -1,6 +1,7 @@
 """Provider-off advisor: authoritative tool evidence rendered as Vietnamese."""
 
 import pytest
+from pydantic_ai.models.function import FunctionModel
 
 from app.agents.executor import AgentExecutor
 from app.config import Settings
@@ -338,3 +339,44 @@ async def test_just_now_is_not_read_as_a_fit_question():
     await run(commerce, "Mình vừa xem mẫu này, còn hàng không?", ["tee"])
 
     assert [call[0] for call in commerce.calls] == ["get_product_availability"]
+
+
+async def test_fit_question_wins_over_the_knowledge_route():
+    commerce = Commerce()
+    result = await run(commerce, "áo này mặc vừa người 55kg không?", ["tee"], rag=True)
+
+    assert "không đoán số đo" in result.message
+    assert commerce.calls == []
+
+
+async def test_fit_question_never_reaches_a_provider():
+    provider_calls = []
+
+    def respond(messages, info):
+        provider_calls.append(info)
+        raise AssertionError("provider must not see a fit question")
+
+    executor = AgentExecutor(Settings(), Commerce(), models=[FunctionModel(respond)])
+    result = await executor.execute(request("Mẫu này mặc vừa người 1m60 không?", ["tee"]))
+
+    assert "không đoán số đo" in result.message
+    assert provider_calls == []
+
+
+@pytest.mark.parametrize(
+    "message, anchored",
+    [
+        ("mình cũng muốn set đồ đi tiệc dưới 2 triệu", False),
+        ("set đồ đi tiệc cùng mẫu đang xem", True),
+        ("set do di tiec cung mau dang xem", True),
+    ],
+)
+def test_also_is_not_read_as_with(message, anchored):
+    decision = IntentRouter().complete_look(message, "tee")
+
+    assert decision.arguments.anchor_product_slug == ("tee" if anchored else None)
+
+
+@pytest.mark.parametrize("message, budget", [("dưới 9.999", 9_999), ("dưới 500", 500_000)])
+def test_thousands_shorthand_only_applies_to_ungrouped_numbers(message, budget):
+    assert IntentRouter().route(f"Tìm áo {message}", []).arguments.max_price == budget

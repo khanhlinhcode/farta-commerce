@@ -64,7 +64,7 @@ def _names(products: list[ProductReference]) -> str:
     return ", ".join(product.name for product in products[:6])
 
 
-def _asks_about_fit(message: str) -> bool:
+def asks_about_fit(message: str) -> bool:
     folded = _fold(normalize_catalog_text(message))
     if any(_has_word(folded, term) for term in _FIT_TERMS):
         return True
@@ -73,8 +73,6 @@ def _asks_about_fit(message: str) -> bool:
 
 
 async def deterministic_response(executor, request, decision: RouteDecision, digest: str):
-    if decision.tool != "search_knowledge" and _asks_about_fit(request.message):
-        return executor._response(request, "clarification", "agent", FIT_MESSAGE)
     if decision.tool is None:
         message = normalize_catalog_text(request.message)
         if not is_outfit_request(message):

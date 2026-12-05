@@ -379,8 +379,9 @@ class IntentRouter:
         budget = self._max_price(matchable)
         # "Set đồ đi tiệc" is a new look; only build around the current item when
         # the shopper points at it or gives no other constraint.
-        points_at_item = _has_word(normalized, "đó") or any(
-            _has_word(matchable, term) for term in ("nay", "voi", "cung")
+        # "cùng"/"cung" is matched with its accents so "cũng" (also) does not anchor.
+        points_at_item = any(_has_word(normalized, term) for term in ("đó", "cùng", "cung")) or any(
+            _has_word(matchable, term) for term in ("nay", "voi")
         )
         if (occasion or budget) and not points_at_item:
             slug = None
@@ -420,7 +421,8 @@ class IntentRouter:
         if not match:
             return None
         number, million, tenth, unit = match.groups()
-        if million is None and re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", number):
+        grouped = million is None and re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", number) is not None
+        if grouped:
             amount = float(re.sub(r"[.,]", "", number))
         elif len(re.findall(r"[.,]", number)) <= 1:
             amount = float(number.replace(",", "."))
@@ -431,7 +433,7 @@ class IntentRouter:
         if unit in {"nghin", "ngan", "k"}:
             return int(amount * 1_000)
         # "dưới 500" is shorthand for 500.000.
-        return int(amount * 1_000 if amount < 10_000 else amount)
+        return int(amount * 1_000 if amount < 10_000 and not grouped else amount)
 
     def _product_knowledge_query(self, value: str, slug: str | None) -> str | None:
         cleaned = value
