@@ -4,13 +4,13 @@
 **Code SHA:** `39e6d1502c5ae3c90514353d0e1e113bd609c08e` (later commits change documentation and `.env.example` comments only)
 **Scope:** local evidence only. No provider, deployment, DNS or production claim is inferred.
 
-| Level             | Status                                                                      |
-| ----------------- | --------------------------------------------------------------------------- |
-| CODE PASS         | Yes, with the exceptions listed below                                       |
-| LOCAL VERIFIED    | Static, unit and offline evaluations; E2E and browser not rerun on this SHA |
-| STAGING VALIDATED | No                                                                          |
-| EXTERNAL          | NOT VALIDATED                                                               |
-| PRODUCTION        | BLOCKED                                                                     |
+| Level             | Status                                                             |
+| ----------------- | ------------------------------------------------------------------ |
+| CODE PASS         | Yes, with the exceptions listed below                              |
+| LOCAL VERIFIED    | Static, unit and offline evaluations; E2E in CI; browser not rerun |
+| STAGING VALIDATED | No                                                                 |
+| EXTERNAL          | NOT VALIDATED                                                      |
+| PRODUCTION        | BLOCKED                                                            |
 
 ## Local gates
 
@@ -20,7 +20,7 @@
 | Format                       | PASS for tracked files | `pnpm format:check` still names untracked session folders                                                                                                                                 |
 | Lint, typecheck              | PASS                   | `pnpm lint`, `pnpm typecheck`                                                                                                                                                             |
 | Unit and component tests     | PASS                   | admin 23/23, API 249/249, storefront 63/63                                                                                                                                                |
-| API E2E                      | NOT RUN on this SHA    | 74/74 on `cbb6611`; owed to CI                                                                                                                                                            |
+| API E2E                      | PASS (CI)              | 74/74 on `995a8cf` (same code)                                                                                                                                                            |
 | Build                        | PASS                   | `pnpm build`                                                                                                                                                                              |
 | Dependency audit             | 2 moderate             | `minimatch` through lint tooling; no high or critical                                                                                                                                     |
 | AI service                   | PASS                   | ruff clean; pytest 212/212                                                                                                                                                                |
@@ -29,7 +29,7 @@
 | Local retrieval evaluation   | PASS                   | 12 cases, provider calls 0                                                                                                                                                                |
 | Recommendation evaluation    | PASS                   | sellable 1347/1347, unique 324/324, inside constraints 1347/1347 (synthetic catalog)                                                                                                      |
 | Browser                      | PARTIAL (`cbb6611`)    | Chromium build 1228 instead of the pinned 1248: 21 passed, 1 skipped (live provider), 1 failed (`reducedMotion` duration reported as `1e-05s`). Firefox, WebKit, visual snapshots not run |
-| CI on this SHA               | See the pull request   | CI runs on the pull request                                                                                                                                                               |
+| CI on this SHA               | PASS                   | PR #35 on `995a8cf`: node-quality, api-e2e, python-quality, secret-scan                                                                                                                   |
 
 ## External gates
 
@@ -71,5 +71,5 @@ Left as they are, for an owner to decide:
 ## Decision
 
 A staging candidate, not a production release. Payment, provider and semantic retrieval flags stay
-fail-closed. Next: CI on the pull request, restore the staging API, then merge, deploy in the order
+fail-closed. Next: restore the staging API, then merge, deploy in the order
 API, AI, web and work through the [staging checklist](../operations/staging-readiness-checklist.md).
