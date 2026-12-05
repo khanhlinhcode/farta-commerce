@@ -139,6 +139,15 @@ class ToolAvailabilityResolution(ApiModel):
     availability: Availability | None = None
 
 
+class RecommendationResult(ApiModel):
+    product: ProductReference
+    score: float = Field(ge=0)
+    reason_codes: list[str] = Field(default_factory=list, max_length=8)
+    evidence_codes: list[str] = Field(default_factory=list, max_length=8)
+    availability: Availability
+    source: Literal["CONTENT"]
+
+
 class ToolResponse(ApiModel):
     tool: Literal[
         "search_products",
@@ -149,6 +158,7 @@ class ToolResponse(ApiModel):
     ]
     products: list[ProductReference] = Field(default_factory=list, max_length=12)
     availability_resolution: ToolAvailabilityResolution | None = None
+    recommendations: list[RecommendationResult] = Field(default_factory=list, max_length=12)
 
 
 class KnowledgeToolResponse(ApiModel):

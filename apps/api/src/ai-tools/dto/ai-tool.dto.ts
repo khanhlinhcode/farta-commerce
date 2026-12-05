@@ -53,6 +53,11 @@ export class ProductAvailabilityToolDto extends ProductDetailsToolDto {
 
 export class RelatedProductsToolDto extends ProductDetailsToolDto {
   @IsOptional() @IsString() @MaxLength(120) category?: string;
+  @IsOptional() @IsString() @MaxLength(80) occasion?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(6) @IsString({ each: true }) requiredSlots: string[] = [];
+  @IsOptional() @IsArray() @ArrayMaxSize(6) @IsString({ each: true }) palette: string[] = [];
+  @IsOptional() @IsArray() @ArrayMaxSize(6) @IsString({ each: true }) compatibleStyles: string[] = [];
+  @IsOptional() @IsArray() @ArrayMaxSize(6) @IsString({ each: true }) compatibleMaterials: string[] = [];
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(12) limit = 6;
 }
 

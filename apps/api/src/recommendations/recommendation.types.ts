@@ -11,6 +11,10 @@ export type RecommendationContext = {
   query?: string;
   occasion?: string;
   budgetVnd?: number;
+  requiredSlots?: ReadonlyArray<string>;
+  palette?: ReadonlyArray<string>;
+  compatibleStyles?: ReadonlyArray<string>;
+  compatibleMaterials?: ReadonlyArray<string>;
   limit: number;
   mode: RecommendationMode;
 };
@@ -28,6 +32,13 @@ export type RecommendationResult = {
   product: AiProductReference;
   score: number;
   reasons: string[];
+  reasonCodes: ReadonlyArray<
+    "CATEGORY_MATCH" | "OCCASION_MATCH" | "PALETTE_MATCH" | "MATERIAL_MATCH" | "BUDGET_MATCH" | "AVAILABLE"
+  >;
+  evidenceCodes: ReadonlyArray<
+    "PUBLIC_ACTIVE_PRODUCT" | "SEMANTIC_AVAILABILITY" | "COMPATIBILITY_METADATA"
+  >;
+  availability: AiAvailability;
   source: "CONTENT" | "BEHAVIORAL" | "HYBRID";
 };
 

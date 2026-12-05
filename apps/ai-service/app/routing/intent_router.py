@@ -35,6 +35,8 @@ class RouteDecision:
         SearchProductsArgs
         | ProductDetailsArgs
         | ProductAvailabilityArgs
+        | RelatedProductsArgs
+        | CompleteLookArgs
         | SearchKnowledgeArgs
         | None
     ) = None

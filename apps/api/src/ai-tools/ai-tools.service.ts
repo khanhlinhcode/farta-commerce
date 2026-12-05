@@ -1,13 +1,13 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import type {
   AiAvailability,
   AiProductReference,
   AiToolResponse,
-  CompleteLookContext,
-  RecommendationResult,
 } from "@farta/types";
+import type { RecommendationResult as RankedRecommendationResult } from "../recommendations/recommendation.types";
 
 import { ProductsService } from "../products/products.service";
+import { RecommendationsService } from "../recommendations/recommendations.service";
 import type {
   CompleteLookToolDto,
   ProductAvailabilityToolDto,
@@ -25,6 +25,9 @@ type PublicProduct = Awaited<ReturnType<ProductsService["getPublicBySlug"]>>;
 export class AiToolsService {
   constructor(
     @Inject(ProductsService) private readonly products: ProductsService,
+    @Optional()
+    @Inject(RecommendationsService)
+    private readonly recommendations?: RecommendationsService,
   ) {}
 
   async search(input: SearchProductsToolDto): Promise<AiToolResponse> {
@@ -72,36 +75,63 @@ export class AiToolsService {
 
   async related(input: RelatedProductsToolDto): Promise<AiToolResponse> {
     const anchor = await this.products.getPublicBySlug(input.slug);
-    const result = await this.products.listPublic({
-      ...(input.category !== undefined ? { category: input.category } : {}),
-      page: 1,
-      limit: Math.min(input.limit * 2, 12),
-      sort: "newest",
+    if (!this.recommendations) throw new Error("Recommendation service unavailable.");
+    const recommendations = await this.recommendations.getRecommendations({
+      productId: anchor.id,
+      ...((input.category ?? anchor.categories[0]?.slug) !== undefined
+        ? { category: input.category ?? anchor.categories[0]?.slug! }
+        : {}),
+      ...(input.occasion ? { occasion: input.occasion } : {}),
+      requiredSlots: input.requiredSlots,
+      palette: input.palette,
+      compatibleStyles: input.compatibleStyles,
+      compatibleMaterials: input.compatibleMaterials,
+      limit: input.limit,
+      mode: "RELATED",
     });
-    const products = result.items.filter((item) => item.slug !== anchor.slug).slice(0, input.limit).map((item) => this.toReference(item));
-    return { tool: "related_products", products, recommendations: products.map((product, index) => this.recommendation(product, index, "CATEGORY_MATCH")) };
+    return this.recommendationResponse("related_products", recommendations);
   }
 
   async completeLook(input: CompleteLookToolDto): Promise<AiToolResponse> {
-    const anchor = input.anchorProductSlug ? await this.products.getPublicBySlug(input.anchorProductSlug) : null;
-    const result = await this.products.listPublic({
-      ...(input.anchorCategory !== undefined
-        ? { category: input.anchorCategory }
+    const anchor = input.anchorProductSlug
+      ? await this.products.getPublicBySlug(input.anchorProductSlug)
+      : null;
+    if (!this.recommendations) throw new Error("Recommendation service unavailable.");
+    const recommendations = await this.recommendations.getRecommendations({
+      ...(anchor?.id ? { productId: anchor.id } : {}),
+      ...((input.anchorCategory ?? anchor?.categories[0]?.slug) !== undefined
+        ? { category: input.anchorCategory ?? anchor?.categories[0]?.slug! }
         : {}),
+      ...(input.occasion ? { occasion: input.occasion } : {}),
       ...(input.maxBudgetVnd !== undefined
-        ? { maxPrice: input.maxBudgetVnd }
+        ? { budgetVnd: input.maxBudgetVnd }
         : {}),
-      page: 1,
-      limit: Math.min(input.limit * 2, 12),
-      sort: "newest",
+      requiredSlots: input.requiredSlots,
+      palette: input.palette,
+      compatibleStyles: input.compatibleStyles,
+      compatibleMaterials: input.compatibleMaterials,
+      limit: input.limit,
+      mode: "COMPLETE_LOOK",
     });
-    const products = result.items.filter((item) => item.slug !== anchor?.slug).slice(0, input.limit).map((item) => this.toReference(item));
-    const context: CompleteLookContext = input;
-    return { tool: "complete_look", products, recommendations: products.map((product, index) => this.recommendation(product, index, context.occasion ? "OCCASION_MATCH" : "AVAILABLE")) };
+    return this.recommendationResponse("complete_look", recommendations);
   }
 
-  private recommendation(product: AiProductReference, index: number, reason: RecommendationResult["reasonCodes"][number]): RecommendationResult {
-    return { product, score: Math.max(1, 10 - index), reasonCodes: [reason], evidenceCodes: ["PUBLIC_ACTIVE_PRODUCT", "SEMANTIC_AVAILABILITY"], availability: product.availability, source: "CONTENT" };
+  private recommendationResponse(
+    tool: "related_products" | "complete_look",
+    recommendations: ReadonlyArray<RankedRecommendationResult>,
+  ): AiToolResponse {
+    return {
+      tool,
+      products: recommendations.map(({ product }) => product),
+      recommendations: recommendations.map(({ product, score, reasonCodes, evidenceCodes, availability }) => ({
+        product,
+        score,
+        reasonCodes,
+        evidenceCodes,
+        availability,
+        source: "CONTENT" as const,
+      })),
+    };
   }
 
   private toReference(product: PublicProduct): AiProductReference {
