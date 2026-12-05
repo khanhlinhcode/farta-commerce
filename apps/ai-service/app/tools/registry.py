@@ -28,7 +28,9 @@ from app.schemas.chat import (
 from app.tools.commerce_client import CommerceClient
 from app.tools.schemas import (
     ProductAvailabilityArgs,
+    CompleteLookArgs,
     ProductDetailsArgs,
+    RelatedProductsArgs,
     SearchKnowledgeArgs,
     SearchProductsArgs,
 )
@@ -342,6 +344,20 @@ async def get_product_availability(
     )
 
 
+async def related_products(
+    context: RunContext[AgentDependencies], request: RelatedProductsArgs
+) -> str:
+    """Get deterministic related public products for a known product."""
+    return await _invoke(context, "related_products", context.deps.commerce.related_products, request)
+
+
+async def complete_look(
+    context: RunContext[AgentDependencies], request: CompleteLookArgs
+) -> str:
+    """Get deterministic compatible public products for an outfit request."""
+    return await _invoke(context, "complete_look", context.deps.commerce.complete_look, request)
+
+
 async def search_knowledge(
     context: RunContext[AgentDependencies], request: SearchKnowledgeArgs
 ) -> str:
@@ -354,7 +370,14 @@ async def search_knowledge(
     )
 
 
-APPROVED_TOOLS = (search_products, get_product_details, get_product_availability)
+ROUTE_TOOLS = (
+    search_products,
+    get_product_details,
+    get_product_availability,
+    related_products,
+    complete_look,
+)
+APPROVED_TOOLS = ROUTE_TOOLS
 
 
 def approved_tools(rag_enabled: bool):

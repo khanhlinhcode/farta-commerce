@@ -144,6 +144,8 @@ class ToolResponse(ApiModel):
         "search_products",
         "get_product_details",
         "get_product_availability",
+        "related_products",
+        "complete_look",
     ]
     products: list[ProductReference] = Field(default_factory=list, max_length=12)
     availability_resolution: ToolAvailabilityResolution | None = None

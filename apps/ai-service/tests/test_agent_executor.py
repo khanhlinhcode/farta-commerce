@@ -41,6 +41,8 @@ from app.tools.schemas import (
     ProductDetailsArgs,
     SearchKnowledgeArgs,
     SearchProductsArgs,
+    RelatedProductsArgs,
+    CompleteLookArgs,
 )
 
 pytestmark = pytest.mark.anyio
@@ -2251,21 +2253,44 @@ async def test_groq_product_rag_uses_native_final_output_and_blocks_a_repeated_c
         assert result.error and result.error.code == "AI_LIMIT_EXCEEDED"
 
 
+def test_route_tools_are_read_only_and_strictly_bounded() -> None:
+    from app.tools.registry import ROUTE_TOOLS
+
+    assert {tool.__name__ for tool in ROUTE_TOOLS} == {
+        "search_products",
+        "get_product_details",
+        "get_product_availability",
+        "related_products",
+        "complete_look",
+    }
+    assert all("cart" not in tool.__name__ and "order" not in tool.__name__ for tool in ROUTE_TOOLS)
+    with pytest.raises(ValidationError):
+        RelatedProductsArgs.model_validate({"productSlug": "tee", "limit": 100})
+    with pytest.raises(ValidationError):
+        CompleteLookArgs.model_validate({"anchorProductSlug": "tee", "requiredSlots": ["x"] * 9})
+
+
 def test_tool_registry_is_fixed_and_arguments_are_strict() -> None:
     assert {tool.__name__ for tool in APPROVED_TOOLS} == {
         "search_products",
         "get_product_details",
         "get_product_availability",
+        "related_products",
+        "complete_look",
     }
     assert {tool.__name__ for tool in approved_tools(False)} == {
         "search_products",
         "get_product_details",
         "get_product_availability",
+        "related_products",
+        "complete_look",
     }
     assert {tool.__name__ for tool in approved_tools(True)} == {
         "search_products",
         "get_product_details",
         "get_product_availability",
+        "related_products",
+        "complete_look",
         "search_knowledge",
     }
     with pytest.raises(ValidationError):

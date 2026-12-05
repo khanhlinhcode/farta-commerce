@@ -10,6 +10,8 @@ import {
   ProductDetailsToolDto,
   SearchProductsToolDto,
   SearchKnowledgeToolDto,
+  RelatedProductsToolDto,
+  CompleteLookToolDto,
 } from "./dto/ai-tool.dto";
 
 @Controller("internal/ai/tools")
@@ -34,6 +36,16 @@ export class AiToolsController {
   @Post("availability")
   availability(@Body() input: ProductAvailabilityToolDto) {
     return this.tools.availability(input);
+  }
+
+  @Post("related-products")
+  related(@Body() input: RelatedProductsToolDto) {
+    return this.tools.related(input);
+  }
+
+  @Post("complete-look")
+  completeLook(@Body() input: CompleteLookToolDto) {
+    return this.tools.completeLook(input);
   }
 
   @Post("search-knowledge")

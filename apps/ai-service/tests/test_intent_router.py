@@ -1,5 +1,11 @@
 from app.routing.intent_router import IntentRouter
-from app.tools.schemas import ProductAvailabilityArgs, SearchKnowledgeArgs, SearchProductsArgs
+from app.tools.schemas import (
+    CompleteLookArgs,
+    ProductAvailabilityArgs,
+    RelatedProductsArgs,
+    SearchKnowledgeArgs,
+    SearchProductsArgs,
+)
 
 
 def test_routes_supported_product_search_through_agent_with_bounded_hint() -> None:
@@ -108,6 +114,24 @@ def test_public_knowledge_router_keeps_prompt_injection_out_of_scope() -> None:
         [],
     )
     assert decision.mode == "unsupported"
+
+
+def test_routes_related_product_request_to_related_products_tool() -> None:
+    decision = IntentRouter().route("Có sản phẩm nào phối cùng mẫu này không?", ["farta-essential-tee"])
+    assert decision.intent == "RELATED_PRODUCTS"
+    assert decision.tool == "related_products"
+    assert isinstance(decision.arguments, RelatedProductsArgs)
+    assert decision.arguments.product_slug == "farta-essential-tee"
+
+
+def test_routes_complete_look_request_to_bounded_tool() -> None:
+    decision = IntentRouter().route("Phối đồ đi tiệc với mẫu này, ngân sách 2 triệu", ["farta-essential-tee"])
+    assert decision.intent == "COMPLETE_LOOK"
+    assert decision.tool == "complete_look"
+    assert isinstance(decision.arguments, CompleteLookArgs)
+    assert decision.arguments.anchor_product_slug == "farta-essential-tee"
+    assert decision.arguments.occasion == "tiệc"
+    assert decision.arguments.max_budget_vnd == 2_000_000
 
 
 def test_routes_vietnamese_without_accents_and_selected_product_context() -> None:

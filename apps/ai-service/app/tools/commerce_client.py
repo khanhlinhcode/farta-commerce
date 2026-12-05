@@ -13,7 +13,9 @@ from app.config import Settings
 from app.schemas.chat import KnowledgeToolResponse, ToolResponse
 from app.tools.schemas import (
     ProductAvailabilityArgs,
+    CompleteLookArgs,
     ProductDetailsArgs,
+    RelatedProductsArgs,
     SearchKnowledgeArgs,
     SearchProductsArgs,
 )
@@ -46,6 +48,12 @@ class CommerceClient:
 
     async def get_product_availability(self, arguments: ProductAvailabilityArgs) -> ToolResponse:
         return await self._post("/api/v1/internal/ai/tools/availability", arguments, ToolResponse)
+
+    async def related_products(self, arguments: RelatedProductsArgs) -> ToolResponse:
+        return await self._post("/api/v1/internal/ai/tools/related-products", arguments, ToolResponse)
+
+    async def complete_look(self, arguments: CompleteLookArgs) -> ToolResponse:
+        return await self._post("/api/v1/internal/ai/tools/complete-look", arguments, ToolResponse)
 
     async def search_knowledge(self, arguments: SearchKnowledgeArgs) -> KnowledgeToolResponse:
         return await self._post(

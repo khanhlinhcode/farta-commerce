@@ -7,6 +7,8 @@ from app.catalog_normalization import normalize_catalog_text
 from app.tools.schemas import (
     ProductAvailabilityArgs,
     ProductDetailsArgs,
+    CompleteLookArgs,
+    RelatedProductsArgs,
     SearchKnowledgeArgs,
     SearchProductsArgs,
 )
@@ -16,6 +18,8 @@ Intent = Literal[
     "PUBLIC_PRODUCT_DETAILS",
     "PUBLIC_AVAILABILITY",
     "PUBLIC_KNOWLEDGE",
+    "RELATED_PRODUCTS",
+    "COMPLETE_LOOK",
     "COMPLEX_SHOPPING_ADVICE",
     "CLARIFICATION_REQUIRED",
     "UNSUPPORTED",
@@ -39,7 +43,7 @@ class RouteDecision:
 class IntentRouter:
     _product_url = re.compile(r"/product/([a-z0-9]+(?:-[a-z0-9]+)*)")
     _size = re.compile(r"\b(?:size|co)\s+([a-z0-9]{1,4})\b", re.IGNORECASE)
-    _price = re.compile(r"(?:duoi|toi da|khong qua)\s*([0-9]+(?:[.,][0-9]+)?)\s*(k|tr|trieu)?")
+    _price = re.compile(r"(?:duoi|toi da|khong qua|ngan sach)\s*([0-9]+(?:[.,][0-9]+)?)\s*(k|tr|trieu)?")
     _colors = {
         "den": "Đen",
         "kem": "Kem",
@@ -235,6 +239,32 @@ class IntentRouter:
                     slug=slug,
                     color=self._color(matchable),
                     size=self._size_value(matchable),
+                ),
+            )
+        if any(term in matchable for term in ("phoi cung", "phối cùng", "phoi voi", "phối với")):
+            if not slug:
+                return RouteDecision("CLARIFICATION_REQUIRED", "clarification")
+            return RouteDecision(
+                "RELATED_PRODUCTS",
+                "agent",
+                "related_products",
+                RelatedProductsArgs(product_slug=slug),
+            )
+        if any(term in matchable for term in ("phoi do", "phối đồ", "complete look")):
+            if not slug:
+                return RouteDecision("COMPLEX_SHOPPING_ADVICE", "agent")
+            occasion = None
+            occasion_match = re.search(r"(?:di|đi) ([a-zà-ỹ ]{2,30}?)(?:,| voi| với| ngan sach| ngân sách|$)", normalized)
+            if occasion_match:
+                occasion = occasion_match.group(1).strip()
+            return RouteDecision(
+                "COMPLETE_LOOK",
+                "agent",
+                "complete_look",
+                CompleteLookArgs(
+                    anchor_product_slug=slug,
+                    occasion=occasion,
+                    max_budget_vnd=self._max_price(matchable),
                 ),
             )
         if any(term in matchable for term in self._advice_terms):
