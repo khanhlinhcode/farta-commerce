@@ -83,3 +83,20 @@ async def test_chat_returns_typed_read_only_scope_response() -> None:
     assert response.status_code == 200
     assert response.json()["error"]["code"] == "AI_SCOPE_UNSUPPORTED"
     assert response.json()["products"] == []
+
+
+@pytest.mark.anyio
+async def test_chat_omits_empty_outfit_for_api_releases_without_outfit_contract() -> None:
+    payload = {
+        "requestId": "request-12345679",
+        "conversationId": "00000000-0000-4000-8000-000000000002",
+        "message": "Kiểm tra đơn hàng của tôi",
+        "history": [],
+        "selectedProductSlugs": [],
+    }
+    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post("/v1/chat", content=body, headers=signed_headers(body))
+    assert response.status_code == 200
+    assert "outfit" not in response.json()

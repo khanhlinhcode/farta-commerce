@@ -106,7 +106,11 @@ class InternalChatResponse(ApiModel):
     message: str
     products: list[ProductReference] = Field(default_factory=list, max_length=12)
     citations: list[KnowledgeCitation] = Field(default_factory=list, max_length=8)
-    outfit: list[OutfitItem] = Field(default_factory=list, max_length=6)
+    # Omitted when empty: Commerce API releases before the outfit contract
+    # validate replies strictly and reject an unknown "outfit" key.
+    outfit: list[OutfitItem] = Field(
+        default_factory=list, max_length=6, exclude_if=lambda items: not items
+    )
     error: ChatError | None = None
 
 

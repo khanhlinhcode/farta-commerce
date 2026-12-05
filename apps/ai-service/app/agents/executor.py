@@ -20,7 +20,12 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.usage import UsageLimitExceeded, UsageLimits
 
-from app.agents.deterministic import HELP_MESSAGE, deterministic_response
+from app.agents.deterministic import (
+    FIT_MESSAGE,
+    HELP_MESSAGE,
+    asks_about_fit,
+    deterministic_response,
+)
 from app.agents.policy import AgentPolicy
 from app.agents.state import AgentState, AvailabilityResolutionEvidence
 from app.catalog_normalization import (
@@ -158,6 +163,9 @@ class AgentExecutor:
                     message="Yêu cầu nằm ngoài phạm vi Product Advisor chỉ đọc.",
                 ),
             )
+        # No route and no provider may answer a fit question: nothing we hold proves fit.
+        if asks_about_fit(request.message):
+            return self._response(request, "clarification", "agent", FIT_MESSAGE)
         if not self._models:
             return await deterministic_response(self, request, decision, conversation_digest)
         return await self._execute_agent(request, decision, conversation_digest)
