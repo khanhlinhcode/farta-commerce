@@ -25,8 +25,12 @@ export class ProductVariant {
   @Prop({ required: true, type: String, trim: true, maxlength: 80 })
   color!: string;
 
+  // Variants written before normalizedColor existed have none; requiring it
+  // only for new documents keeps unrelated edits of those variants saveable.
   @Prop({
-    required: true,
+    required: function (this: { isNew: boolean }) {
+      return this.isNew;
+    },
     type: String,
     enum: [
       "black",

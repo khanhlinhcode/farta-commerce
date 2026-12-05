@@ -173,6 +173,12 @@ export class VariantsService {
     }
     if (input.normalizedColor !== undefined)
       variant.normalizedColor = input.normalizedColor as CatalogNormalizedColor;
+    if (!variant.normalizedColor) {
+      // Legacy variant without normalizedColor: backfill it when the color
+      // maps, but never block an unrelated edit when it does not.
+      const derived = normalizeCatalogColor(variant.color);
+      if (derived) variant.normalizedColor = derived;
+    }
     if (input.colorCode !== undefined) variant.colorCode = input.colorCode;
     if (input.size !== undefined) variant.size = input.size.trim();
     if (input.price !== undefined) variant.price = input.price;
