@@ -419,35 +419,42 @@ describe("Phase 2 catalog and inventory", () => {
     });
   }, 30_000);
 
-  it("counts co-purchases only across enough confirmed orders", async () => {
+  it("counts co-purchases only across enough distinct buyers", async () => {
     const anchor = new Types.ObjectId();
-    const often = new Types.ObjectId();
-    const rare = new Types.ObjectId();
-    const unpaid = new Types.ObjectId();
-    const order = (status: string, ...products: Types.ObjectId[]) => ({
+    const popular = new Types.ObjectId();
+    const onePerson = new Types.ObjectId();
+    const guestOnly = new Types.ObjectId();
+    const unfulfilled = new Types.ObjectId();
+    const repeatBuyer = new Types.ObjectId();
+    const order = (
+      status: string,
+      customerId: Types.ObjectId | null,
+      product: Types.ObjectId,
+    ) => ({
       orderCode: new Types.ObjectId().toString(),
       idempotencyRecordId: new Types.ObjectId(),
       status,
+      customerId,
       createdAt: new Date(),
-      items: [anchor, ...products].map((productId) => ({ productId })),
+      items: [anchor, product, product].map((productId) => ({ productId })),
     });
+    const five = [1, 2, 3, 4, 5];
     await mongo.db
       ?.collection("orders")
       .insertMany([
-        order("CONFIRMED", often, often, rare),
-        order("DELIVERED", often, rare),
-        order("COMPLETED", often),
-        order("CANCELLED", unpaid, rare),
-        order("CREATED", unpaid),
-        order("CREATED", unpaid),
-        order("CREATED", unpaid),
+        ...five.map(() => order("DELIVERED", new Types.ObjectId(), popular)),
+        ...five.map(() => order("COMPLETED", repeatBuyer, onePerson)),
+        ...five.map(() => order("DELIVERED", null, guestOnly)),
+        ...five.map(() =>
+          order("CONFIRMED", new Types.ObjectId(), unfulfilled),
+        ),
       ]);
 
     const together = await app
       .get(RecommendationsService)
       .boughtTogether(anchor.toString());
 
-    expect([...together]).toEqual([often.toString()]);
+    expect([...together]).toEqual([popular.toString()]);
     await mongo.db?.collection("orders").deleteMany({});
   });
 

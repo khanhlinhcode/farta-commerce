@@ -18,15 +18,11 @@ import {
   type RecommendationResult,
 } from "./recommendation.types";
 
-// Fewer orders than this is noise, and could point at one person's basket.
-const MINIMUM_SHARED_ORDERS = 3;
-const PURCHASED_STATUSES = [
-  "CONFIRMED",
-  "PACKING",
-  "SHIPPING",
-  "DELIVERED",
-  "COMPLETED",
-];
+// A pair only counts once this many different accounts bought it, so one
+// person cannot be inferred from, or steer, the public ranking.
+const MINIMUM_SHARED_BUYERS = 5;
+// Fulfilled orders only: unconfirmed or abandoned orders are free to fabricate.
+const PURCHASED_STATUSES = ["DELIVERED", "COMPLETED"];
 
 @Injectable()
 export class RecommendationsService {
@@ -40,8 +36,9 @@ export class RecommendationsService {
   ) {}
 
   /**
-   * Product ids bought in the same order as the anchor. Reads product ids and
-   * counts only: no customer, session or contact data.
+   * Product ids bought in the same order as the anchor by enough different
+   * accounts. Account ids are only counted inside the database; guest orders
+   * are ignored because their buyers cannot be told apart.
    */
   async boughtTogether(productId: string): Promise<Set<string>> {
     try {
@@ -50,6 +47,7 @@ export class RecommendationsService {
         {
           $match: {
             status: { $in: PURCHASED_STATUSES },
+            customerId: { $ne: null },
             "items.productId": anchor,
           },
         },
@@ -59,13 +57,15 @@ export class RecommendationsService {
         { $limit: 500 },
         { $unwind: "$items" },
         {
-          $group: { _id: { order: "$_id", product: "$items.productId" } },
+          $group: {
+            _id: { buyer: "$customerId", product: "$items.productId" },
+          },
         },
-        { $group: { _id: "$_id.product", shared: { $sum: 1 } } },
+        { $group: { _id: "$_id.product", buyers: { $sum: 1 } } },
         {
           $match: {
             _id: { $ne: anchor },
-            shared: { $gte: MINIMUM_SHARED_ORDERS },
+            buyers: { $gte: MINIMUM_SHARED_BUYERS },
           },
         },
       ]);

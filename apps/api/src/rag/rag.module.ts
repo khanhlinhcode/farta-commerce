@@ -18,7 +18,10 @@ import { RagDocumentProjector } from "./ingestion/rag-document-projector";
 import { MongoRagKnowledgeRepository } from "./mongo-rag-knowledge.repository";
 import { RagIngestionService } from "./rag-ingestion.service";
 import { RAG_KNOWLEDGE_REPOSITORY } from "./rag-knowledge.repository";
-import { RAG_CANDIDATE_SOURCE } from "./retrieval/rag-candidate.source";
+import {
+  RAG_CANDIDATE_SOURCE,
+  type RagCandidateSource,
+} from "./retrieval/rag-candidate.source";
 import { RagCitationResolverService } from "./retrieval/rag-citation-resolver.service";
 import { MongoRagCandidateSource } from "./retrieval/mongo-rag-candidate.source";
 import {
@@ -33,6 +36,7 @@ import {
   KnowledgeDocument,
   KnowledgeDocumentSchema,
 } from "./schemas/knowledge-document.schema";
+import { AtlasVectorCandidateSource } from "./vector/atlas-vector-candidate.source";
 import { ProductRagSourceService } from "./sources/product-rag-source.service";
 
 @Module({
@@ -61,9 +65,9 @@ import { ProductRagSourceService } from "./sources/product-rag-source.service";
         staging: StagingNgramEmbeddingProvider,
       ): RagEmbeddingProvider =>
         config.get("AI_RAG_RETRIEVAL_PROFILE", { infer: true }) ===
-        "staging-ngram-v1"
-          ? staging
-          : deterministic,
+        "deterministic-local"
+          ? deterministic
+          : staging,
     },
     RagDocumentProjector,
     MongoRagKnowledgeRepository,
@@ -74,9 +78,23 @@ import { ProductRagSourceService } from "./sources/product-rag-source.service";
     RagIngestionService,
     ProductRagSourceService,
     MongoRagCandidateSource,
+    AtlasVectorCandidateSource,
     {
       provide: RAG_CANDIDATE_SOURCE,
-      useExisting: MongoRagCandidateSource,
+      inject: [
+        ConfigService,
+        MongoRagCandidateSource,
+        AtlasVectorCandidateSource,
+      ],
+      useFactory: (
+        config: ConfigService<Environment, true>,
+        mongo: MongoRagCandidateSource,
+        atlas: AtlasVectorCandidateSource,
+      ): RagCandidateSource =>
+        config.get("AI_RAG_RETRIEVAL_PROFILE", { infer: true }) ===
+        "atlas-vector-v1"
+          ? atlas
+          : mongo,
     },
     {
       provide: RAG_RUNTIME_ENVIRONMENT,

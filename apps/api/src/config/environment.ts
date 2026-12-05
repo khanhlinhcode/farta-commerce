@@ -185,7 +185,7 @@ const environmentSchema = z
       .default("false")
       .transform((value) => value === "true"),
     AI_RAG_RETRIEVAL_PROFILE: z
-      .enum(["deterministic-local", "staging-ngram-v1"])
+      .enum(["deterministic-local", "staging-ngram-v1", "atlas-vector-v1"])
       .default("deterministic-local"),
     AI_CONVERSATION_TTL_SECONDS: z.coerce
       .number()
@@ -315,7 +315,8 @@ const environmentSchema = z
       context.addIssue({
         code: "custom",
         path: ["SEPAY_PRODUCTION_APPROVED"],
-        message: "The SePay production approval gate is valid only in production.",
+        message:
+          "The SePay production approval gate is valid only in production.",
       });
     }
     if (
