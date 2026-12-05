@@ -159,7 +159,7 @@ export class VariantsService {
     if (input.sku !== undefined) variant.sku = normalizeSku(input.sku);
     if (input.color !== undefined) {
       variant.color = input.color.trim();
-      if (input.normalizedColor === undefined) {
+      if (!input.normalizedColor) {
         const normalizedColor = normalizeCatalogColor(variant.color);
         if (!normalizedColor) {
           throw new ApiException(
@@ -171,7 +171,8 @@ export class VariantsService {
         variant.normalizedColor = normalizedColor;
       }
     }
-    if (input.normalizedColor !== undefined)
+    // null never clears a canonical color that is already recorded.
+    if (input.normalizedColor)
       variant.normalizedColor = input.normalizedColor as CatalogNormalizedColor;
     if (!variant.normalizedColor) {
       // Legacy variant without normalizedColor: backfill it when the color

@@ -42,6 +42,15 @@ export function toProductFormValues(product: Product): ProductFormInput | null {
   return parsed.success ? parsed.data : null;
 }
 
+/** Why the editor cannot be filled or saved, so a blank form is never silent. */
+export function productFormNotice(product: Product): string | null {
+  if (product.status === "ARCHIVED")
+    return "Sản phẩm đã lưu trữ nên không thể chỉnh sửa.";
+  return toProductFormValues(product)
+    ? null
+    : "Dữ liệu sản phẩm này không đúng định dạng hiện tại nên chưa thể chỉnh sửa tại đây.";
+}
+
 export function ProductDetailPage() {
   const { productId = "" } = useParams();
   const queryClient = useQueryClient();
@@ -81,6 +90,7 @@ export function ProductDetailPage() {
     const values = toProductFormValues(product.data);
     if (values) productForm.reset(values);
   }, [product.data, productForm]);
+  const notice = product.data ? productFormNotice(product.data) : null;
   const saveProduct = useMutation({
     mutationFn: (value: ProductInput) =>
       adminApi.updateProduct(productId, {
@@ -279,7 +289,15 @@ export function ProductDetailPage() {
                 {errorMessage(saveProduct.error)}
               </p>
             )}
-            <Button disabled={saveProduct.isPending} type="submit">
+            {notice && (
+              <p className="form-error" role="alert">
+                {notice}
+              </p>
+            )}
+            <Button
+              disabled={saveProduct.isPending || notice !== null}
+              type="submit"
+            >
               Lưu sản phẩm
             </Button>
           </form>

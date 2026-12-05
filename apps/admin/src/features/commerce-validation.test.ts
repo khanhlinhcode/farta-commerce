@@ -5,7 +5,10 @@ import { categorySchema } from "./categories/category-schema";
 import { inventoryAdjustmentSchema } from "./inventory/inventory-schema";
 import { allowedOrderTransitions } from "./orders/order-state";
 import { productSchema } from "./products/product-schema";
-import { toProductFormValues } from "./variants/product-detail-page";
+import {
+  productFormNotice,
+  toProductFormValues,
+} from "./variants/product-detail-page";
 import { variantSchema } from "./variants/variant-schema";
 import type { Product } from "../lib/api";
 
@@ -129,6 +132,35 @@ describe("Admin commerce form contracts", () => {
     expect(
       toProductFormValues({ ...product, occasion: "casual", status: "ACTIVE" }),
     ).toMatchObject({ occasion: "casual", status: "ACTIVE" });
+  });
+
+  it("explains why an archived or malformed product cannot be edited", () => {
+    const stored: Product = {
+      id: "product-1",
+      name: "Essential Tee",
+      slug: "essential-tee",
+      status: "ACTIVE",
+      categoryIds: ["category-1"],
+      coverMediaId: null,
+      mediaIds: [],
+      shortDescription: null,
+      description: null,
+      occasion: null,
+      material: null,
+      cutStyle: null,
+      recommendationReady: false,
+      tags: [],
+      seo: { title: null, description: null },
+      updatedAt: "2026-12-05T00:00:00.000Z",
+    };
+
+    expect(productFormNotice(stored)).toBeNull();
+    expect(productFormNotice({ ...stored, status: "ARCHIVED" })).toContain(
+      "lưu trữ",
+    );
+    expect(productFormNotice({ ...stored, categoryIds: [] })).toContain(
+      "định dạng",
+    );
   });
 
   it("requires a product name and category", () => {
