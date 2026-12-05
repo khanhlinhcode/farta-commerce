@@ -8,12 +8,13 @@ import { UsersService } from "../auth/services/users.service";
 import { MediaService } from "../media/media.service";
 import {
   runSampleCatalogSeed,
+  type RequiredSeedAssetKey,
   type SeedMediaManifest,
 } from "./development-seed";
 
 const STAGING_GATE = "ONE_TIME_STAGING_SAMPLE_V1";
 
-type AssetKey = keyof SeedMediaManifest["assets"];
+type AssetKey = RequiredSeedAssetKey;
 
 function ownedStagingRights(sourceUrl: string) {
   return {
