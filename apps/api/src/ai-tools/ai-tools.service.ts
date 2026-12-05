@@ -75,12 +75,11 @@ export class AiToolsService {
 
   async related(input: RelatedProductsToolDto): Promise<AiToolResponse> {
     const anchor = await this.products.getPublicBySlug(input.slug);
+    const category = input.category ?? anchor.categories[0]?.slug;
     if (!this.recommendations) throw new Error("Recommendation service unavailable.");
     const recommendations = await this.recommendations.getRecommendations({
       productId: anchor.id,
-      ...((input.category ?? anchor.categories[0]?.slug) !== undefined
-        ? { category: input.category ?? anchor.categories[0]?.slug! }
-        : {}),
+      ...(category !== undefined ? { category } : {}),
       ...(input.occasion ? { occasion: input.occasion } : {}),
       requiredSlots: input.requiredSlots,
       palette: input.palette,
@@ -96,12 +95,11 @@ export class AiToolsService {
     const anchor = input.anchorProductSlug
       ? await this.products.getPublicBySlug(input.anchorProductSlug)
       : null;
+    const category = input.anchorCategory ?? anchor?.categories[0]?.slug;
     if (!this.recommendations) throw new Error("Recommendation service unavailable.");
     const recommendations = await this.recommendations.getRecommendations({
       ...(anchor?.id ? { productId: anchor.id } : {}),
-      ...((input.anchorCategory ?? anchor?.categories[0]?.slug) !== undefined
-        ? { category: input.anchorCategory ?? anchor?.categories[0]?.slug! }
-        : {}),
+      ...(category !== undefined ? { category } : {}),
       ...(input.occasion ? { occasion: input.occasion } : {}),
       ...(input.maxBudgetVnd !== undefined
         ? { budgetVnd: input.maxBudgetVnd }

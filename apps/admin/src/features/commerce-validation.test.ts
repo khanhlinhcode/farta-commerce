@@ -108,7 +108,7 @@ describe("Admin commerce form contracts", () => {
       mediaIds: [],
       shortDescription: null,
       description: null,
-      occasion: "unknown",
+      occasion: "unknown" as unknown as Product["occasion"],
       material: "cotton",
       cutStyle: "regular",
       recommendationReady: false,

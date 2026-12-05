@@ -45,7 +45,9 @@ class RouteDecision:
 class IntentRouter:
     _product_url = re.compile(r"/product/([a-z0-9]+(?:-[a-z0-9]+)*)")
     _size = re.compile(r"\b(?:size|co)\s+([a-z0-9]{1,4})\b", re.IGNORECASE)
-    _price = re.compile(r"(?:duoi|toi da|khong qua|ngan sach)\s*([0-9]+(?:[.,][0-9]+)?)\s*(k|tr|trieu)?")
+    _price = re.compile(
+        r"(?:duoi|toi da|khong qua|ngan sach)\s*([0-9]+(?:[.,][0-9]+)?)\s*(k|tr|trieu)?"
+    )
     _colors = {
         "den": "Đen",
         "kem": "Kem",
@@ -256,7 +258,9 @@ class IntentRouter:
             if not slug:
                 return RouteDecision("COMPLEX_SHOPPING_ADVICE", "agent")
             occasion = None
-            occasion_match = re.search(r"(?:di|đi) ([a-zà-ỹ ]{2,30}?)(?:,| voi| với| ngan sach| ngân sách|$)", normalized)
+            occasion_match = re.search(
+                r"(?:di|đi) ([a-zà-ỹ ]{2,30}?)(?:,| voi| với| ngan sach| ngân sách|$)", normalized
+            )
             if occasion_match:
                 occasion = occasion_match.group(1).strip()
             return RouteDecision(

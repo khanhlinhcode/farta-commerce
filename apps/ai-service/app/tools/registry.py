@@ -71,7 +71,9 @@ class AgentDependencies:
         if tool in {"related_products", "complete_look"}:
             if len(response.recommendations) != len(products):
                 raise ToolPolicyViolation("RECOMMENDATION_EVIDENCE_MISMATCH")
-            if [item.product.slug for item in response.recommendations] != [product.slug for product in products]:
+            if [item.product.slug for item in response.recommendations] != [
+                product.slug for product in products
+            ]:
                 raise ToolPolicyViolation("RECOMMENDATION_PRODUCT_ORDER_MISMATCH")
         safe_resolution: dict[str, object] | None = None
         availability_evidence: list[AvailabilityEvidence] = []
@@ -357,12 +359,12 @@ async def related_products(
     context: RunContext[AgentDependencies], request: RelatedProductsArgs
 ) -> str:
     """Get deterministic related public products for a known product."""
-    return await _invoke(context, "related_products", context.deps.commerce.related_products, request)
+    return await _invoke(
+        context, "related_products", context.deps.commerce.related_products, request
+    )
 
 
-async def complete_look(
-    context: RunContext[AgentDependencies], request: CompleteLookArgs
-) -> str:
+async def complete_look(context: RunContext[AgentDependencies], request: CompleteLookArgs) -> str:
     """Get deterministic compatible public products for an outfit request."""
     return await _invoke(context, "complete_look", context.deps.commerce.complete_look, request)
 

@@ -1,9 +1,9 @@
-import {
+import type {
   PRODUCT_CUT_STYLES,
   PRODUCT_MATERIALS,
   PRODUCT_OCCASIONS,
 } from "../features/products/product-schema";
-import { CATALOG_NORMALIZED_COLORS } from "../features/variants/variant-schema";
+import type { CATALOG_NORMALIZED_COLORS } from "../features/variants/variant-schema";
 
 export type CatalogOccasion = (typeof PRODUCT_OCCASIONS)[number];
 export type CatalogMaterial = (typeof PRODUCT_MATERIALS)[number];

@@ -50,7 +50,9 @@ class CommerceClient:
         return await self._post("/api/v1/internal/ai/tools/availability", arguments, ToolResponse)
 
     async def related_products(self, arguments: RelatedProductsArgs) -> ToolResponse:
-        return await self._post("/api/v1/internal/ai/tools/related-products", arguments, ToolResponse)
+        return await self._post(
+            "/api/v1/internal/ai/tools/related-products", arguments, ToolResponse
+        )
 
     async def complete_look(self, arguments: CompleteLookArgs) -> ToolResponse:
         return await self._post("/api/v1/internal/ai/tools/complete-look", arguments, ToolResponse)

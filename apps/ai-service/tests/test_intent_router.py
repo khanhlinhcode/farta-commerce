@@ -117,7 +117,9 @@ def test_public_knowledge_router_keeps_prompt_injection_out_of_scope() -> None:
 
 
 def test_routes_related_product_request_to_related_products_tool() -> None:
-    decision = IntentRouter().route("Có sản phẩm nào phối cùng mẫu này không?", ["farta-essential-tee"])
+    decision = IntentRouter().route(
+        "Có sản phẩm nào phối cùng mẫu này không?", ["farta-essential-tee"]
+    )
     assert decision.intent == "RELATED_PRODUCTS"
     assert decision.tool == "related_products"
     assert isinstance(decision.arguments, RelatedProductsArgs)
@@ -125,7 +127,9 @@ def test_routes_related_product_request_to_related_products_tool() -> None:
 
 
 def test_routes_complete_look_request_to_bounded_tool() -> None:
-    decision = IntentRouter().route("Phối đồ đi tiệc với mẫu này, ngân sách 2 triệu", ["farta-essential-tee"])
+    decision = IntentRouter().route(
+        "Phối đồ đi tiệc với mẫu này, ngân sách 2 triệu", ["farta-essential-tee"]
+    )
     assert decision.intent == "COMPLETE_LOOK"
     assert decision.tool == "complete_look"
     assert isinstance(decision.arguments, CompleteLookArgs)

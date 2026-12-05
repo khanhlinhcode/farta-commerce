@@ -47,10 +47,16 @@ class RelatedProductsArgs(ToolArguments):
     product_slug: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=120)
     category: str | None = Field(default=None, max_length=120)
     occasion: str | None = Field(default=None, max_length=80)
-    required_slots: list[Annotated[str, Field(max_length=40)]] = Field(default_factory=list, max_length=6)
+    required_slots: list[Annotated[str, Field(max_length=40)]] = Field(
+        default_factory=list, max_length=6
+    )
     palette: list[Annotated[str, Field(max_length=40)]] = Field(default_factory=list, max_length=6)
-    compatible_styles: list[Annotated[str, Field(max_length=40)]] = Field(default_factory=list, max_length=6)
-    compatible_materials: list[Annotated[str, Field(max_length=40)]] = Field(default_factory=list, max_length=6)
+    compatible_styles: list[Annotated[str, Field(max_length=40)]] = Field(
+        default_factory=list, max_length=6
+    )
+    compatible_materials: list[Annotated[str, Field(max_length=40)]] = Field(
+        default_factory=list, max_length=6
+    )
     limit: int = Field(default=6, ge=1, le=12)
 
 
@@ -60,10 +66,16 @@ class CompleteLookArgs(ToolArguments):
     )
     anchor_category: str | None = Field(default=None, max_length=120)
     occasion: str | None = Field(default=None, max_length=80)
-    required_slots: list[Annotated[str, Field(max_length=40)]] = Field(default_factory=list, max_length=6)
+    required_slots: list[Annotated[str, Field(max_length=40)]] = Field(
+        default_factory=list, max_length=6
+    )
     palette: list[Annotated[str, Field(max_length=40)]] = Field(default_factory=list, max_length=6)
-    compatible_styles: list[Annotated[str, Field(max_length=40)]] = Field(default_factory=list, max_length=6)
-    compatible_materials: list[Annotated[str, Field(max_length=40)]] = Field(default_factory=list, max_length=6)
+    compatible_styles: list[Annotated[str, Field(max_length=40)]] = Field(
+        default_factory=list, max_length=6
+    )
+    compatible_materials: list[Annotated[str, Field(max_length=40)]] = Field(
+        default_factory=list, max_length=6
+    )
     max_budget_vnd: int | None = Field(default=None, ge=0, le=1_000_000_000)
     limit: int = Field(default=6, ge=1, le=12)
 
