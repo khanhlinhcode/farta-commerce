@@ -44,7 +44,7 @@ class ProductAvailabilityArgs(ProductDetailsArgs):
 
 
 class RelatedProductsArgs(ToolArguments):
-    product_slug: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=120)
+    slug: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=120)
     category: str | None = Field(default=None, max_length=120)
     occasion: str | None = Field(default=None, max_length=80)
     required_slots: list[Annotated[str, Field(max_length=40)]] = Field(
@@ -64,7 +64,6 @@ class CompleteLookArgs(ToolArguments):
     anchor_product_slug: str | None = Field(
         default=None, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=120
     )
-    anchor_category: str | None = Field(default=None, max_length=120)
     occasion: str | None = Field(default=None, max_length=80)
     required_slots: list[Annotated[str, Field(max_length=40)]] = Field(
         default_factory=list, max_length=6
@@ -78,12 +77,6 @@ class CompleteLookArgs(ToolArguments):
     )
     max_budget_vnd: int | None = Field(default=None, ge=0, le=1_000_000_000)
     limit: int = Field(default=6, ge=1, le=12)
-
-    @model_validator(mode="after")
-    def require_anchor_or_category(self) -> "CompleteLookArgs":
-        if self.anchor_product_slug is None and self.anchor_category is None:
-            raise ValueError("An anchor product or category is required.")
-        return self
 
 
 class SearchKnowledgeArgs(ToolArguments):

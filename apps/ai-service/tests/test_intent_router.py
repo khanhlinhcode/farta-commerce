@@ -118,12 +118,12 @@ def test_public_knowledge_router_keeps_prompt_injection_out_of_scope() -> None:
 
 def test_routes_related_product_request_to_related_products_tool() -> None:
     decision = IntentRouter().route(
-        "Có sản phẩm nào phối cùng mẫu này không?", ["farta-essential-tee"]
+        "Có sản phẩm nào tương tự mẫu này không?", ["farta-essential-tee"]
     )
     assert decision.intent == "RELATED_PRODUCTS"
     assert decision.tool == "related_products"
     assert isinstance(decision.arguments, RelatedProductsArgs)
-    assert decision.arguments.product_slug == "farta-essential-tee"
+    assert decision.arguments.slug == "farta-essential-tee"
 
 
 def test_routes_complete_look_request_to_bounded_tool() -> None:
@@ -134,7 +134,7 @@ def test_routes_complete_look_request_to_bounded_tool() -> None:
     assert decision.tool == "complete_look"
     assert isinstance(decision.arguments, CompleteLookArgs)
     assert decision.arguments.anchor_product_slug == "farta-essential-tee"
-    assert decision.arguments.occasion == "tiệc"
+    assert decision.arguments.occasion == "party"
     assert decision.arguments.max_budget_vnd == 2_000_000
 
 

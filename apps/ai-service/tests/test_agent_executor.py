@@ -37,12 +37,12 @@ from app.schemas.chat import (
 )
 from app.tools.registry import APPROVED_TOOLS, AgentDependencies, approved_tools
 from app.tools.schemas import (
+    CompleteLookArgs,
     ProductAvailabilityArgs,
     ProductDetailsArgs,
+    RelatedProductsArgs,
     SearchKnowledgeArgs,
     SearchProductsArgs,
-    RelatedProductsArgs,
-    CompleteLookArgs,
 )
 
 pytestmark = pytest.mark.anyio
@@ -220,34 +220,6 @@ def request(message: str) -> InternalChatRequest:
         conversation_id="00000000-0000-4000-8000-000000000001",
         message=message,
     )
-
-
-@pytest.mark.parametrize(
-    "message, selected_slugs",
-    [
-        ("Tìm áo màu đen size M", []),
-        ("Xem chi tiết sản phẩm này", [PRODUCT.slug]),
-        ("Mẫu này còn size M không?", [PRODUCT.slug]),
-        ("Tư vấn một bộ trang phục cho buổi triển lãm", []),
-    ],
-)
-async def test_supported_requests_require_live_agent_provider(
-    message: str, selected_slugs: list[str]
-) -> None:
-    executor = AgentExecutor(Settings(), FakeCommerce(), models=[])
-    live_request = request(message).model_copy(update={"selected_product_slugs": selected_slugs})
-    result = await executor.execute(live_request)
-    assert result.route == "agent"
-    assert result.status == "unavailable"
-    assert result.error and result.error.code == "AI_PROVIDER_DISABLED"
-
-
-async def test_complex_route_fails_closed_when_providers_are_disabled() -> None:
-    executor = AgentExecutor(Settings(), FakeCommerce(), models=[])
-    result = await executor.execute(request("Tư vấn một bộ trang phục cho buổi triển lãm"))
-    assert result.route == "agent"
-    assert result.status == "unavailable"
-    assert result.error and result.error.code == "AI_PROVIDER_DISABLED"
 
 
 async def test_pydantic_agent_execution_returns_typed_clarification() -> None:

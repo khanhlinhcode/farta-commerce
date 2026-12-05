@@ -21,14 +21,15 @@ from app.catalog_normalization import (
 from app.observability import AiObservability
 from app.schemas.chat import (
     KnowledgeToolResponse,
+    OutfitItem,
     ProductReference,
     ToolAvailabilityResolution,
     ToolResponse,
 )
 from app.tools.commerce_client import CommerceClient
 from app.tools.schemas import (
-    ProductAvailabilityArgs,
     CompleteLookArgs,
+    ProductAvailabilityArgs,
     ProductDetailsArgs,
     RelatedProductsArgs,
     SearchKnowledgeArgs,
@@ -52,6 +53,7 @@ class AgentDependencies:
     model: str
     routed_arguments: BaseModel | None = None
     products_by_slug: dict[str, ProductReference] = field(default_factory=dict)
+    outfit_by_slug: dict[str, OutfitItem] = field(default_factory=dict)
 
     def observe(
         self,
@@ -75,6 +77,14 @@ class AgentDependencies:
                 product.slug for product in products
             ]:
                 raise ToolPolicyViolation("RECOMMENDATION_PRODUCT_ORDER_MISMATCH")
+        if tool == "complete_look":
+            for item in response.recommendations:
+                if item.slot is not None:
+                    self.outfit_by_slug[item.product.slug] = OutfitItem(
+                        product_slug=item.product.slug,
+                        slot=item.slot,
+                        reason_codes=item.reason_codes,
+                    )
         safe_resolution: dict[str, object] | None = None
         availability_evidence: list[AvailabilityEvidence] = []
         if tool == "get_product_availability":

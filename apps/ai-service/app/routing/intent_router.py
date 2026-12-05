@@ -5,9 +5,9 @@ from typing import Literal
 
 from app.catalog_normalization import normalize_catalog_text
 from app.tools.schemas import (
+    CompleteLookArgs,
     ProductAvailabilityArgs,
     ProductDetailsArgs,
-    CompleteLookArgs,
     RelatedProductsArgs,
     SearchKnowledgeArgs,
     SearchProductsArgs,
@@ -42,6 +42,67 @@ class RouteDecision:
     ) = None
 
 
+_OUTFIT_TERMS = (
+    "phoi",
+    "outfit",
+    "trang phuc",
+    "set do",
+    "mix do",
+    "mac gi",
+    "mac di",
+    "mac the nao",
+    "complete look",
+)
+# Terms that ask to build a look around the selected product.
+_PAIRING_TERMS = (
+    "phoi do",
+    "phoi cung",
+    "phoi voi",
+    "mac gi voi",
+    "set do",
+    "mix do",
+    "outfit",
+    "complete look",
+)
+_SIMILAR_TERMS = ("tuong tu", "giong mau", "cung phong cach", "san pham lien quan")
+# First match wins, so "tiec cuoi" must precede "tiec".
+_OCCASIONS = (
+    ("formal", ("tiec cuoi", "dam cuoi", "trang trong", "su kien")),
+    ("work", ("di lam", "cong so", "van phong", "cong ty")),
+    ("party", ("tiec", "party", "buoi toi")),
+    ("travel", ("du lich",)),
+    ("active", ("the thao", "tap gym", "chay bo")),
+    ("casual", ("di choi", "ca phe", "cafe", "dao pho", "hang ngay", "cuoi tuan")),
+)
+_NORMALIZED_COLORS = {
+    "Đen": "black",
+    "Kem": "cream",
+    "Trắng": "white",
+    "Nâu": "brown",
+    "Xanh": "blue",
+    "Đỏ": "red",
+    "Hồng": "pink",
+    "Be": "beige",
+}
+
+
+def _fold(value: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", value)
+    without_marks = "".join(
+        character for character in decomposed if not unicodedata.combining(character)
+    )
+    return without_marks.replace("đ", "d")
+
+
+def _has_word(value: str, term: str) -> bool:
+    return re.search(rf"(?<!\w){re.escape(term)}(?!\w)", value) is not None
+
+
+def is_outfit_request(message: str) -> bool:
+    folded = _fold(normalize_catalog_text(message))
+    return any(_has_word(folded, term) for term in _OUTFIT_TERMS)
+
+
 class IntentRouter:
     _product_url = re.compile(r"/product/([a-z0-9]+(?:-[a-z0-9]+)*)")
     _size = re.compile(r"\b(?:size|co)\s+([a-z0-9]{1,4})\b", re.IGNORECASE)
@@ -49,13 +110,13 @@ class IntentRouter:
         r"(?:duoi|toi da|khong qua|ngan sach)\s*([0-9]+(?:[.,][0-9]+)?)\s*(k|tr|trieu)?"
     )
     _colors = {
-        "den": "Đen",
+        "đen": "Đen",
         "kem": "Kem",
-        "trang": "Trắng",
-        "nau": "Nâu",
+        "trắng": "Trắng",
+        "nâu": "Nâu",
         "xanh": "Xanh",
-        "do": "Đỏ",
-        "hong": "Hồng",
+        "đỏ": "Đỏ",
+        "hồng": "Hồng",
         "be": "Be",
     }
     _unsafe_topics = (
@@ -241,38 +302,23 @@ class IntentRouter:
                 "get_product_availability",
                 ProductAvailabilityArgs(
                     slug=slug,
-                    color=self._color(matchable),
+                    color=self._color(normalized),
                     size=self._size_value(matchable),
                 ),
             )
-        if any(term in matchable for term in ("phoi cung", "phối cùng", "phoi voi", "phối với")):
+        if any(term in matchable for term in _SIMILAR_TERMS):
             if not slug:
                 return RouteDecision("CLARIFICATION_REQUIRED", "clarification")
             return RouteDecision(
                 "RELATED_PRODUCTS",
                 "agent",
                 "related_products",
-                RelatedProductsArgs(product_slug=slug),
+                RelatedProductsArgs(slug=slug),
             )
-        if any(term in matchable for term in ("phoi do", "phối đồ", "complete look")):
+        if any(term in matchable for term in _PAIRING_TERMS):
             if not slug:
                 return RouteDecision("COMPLEX_SHOPPING_ADVICE", "agent")
-            occasion = None
-            occasion_match = re.search(
-                r"(?:di|đi) ([a-zà-ỹ ]{2,30}?)(?:,| voi| với| ngan sach| ngân sách|$)", normalized
-            )
-            if occasion_match:
-                occasion = occasion_match.group(1).strip()
-            return RouteDecision(
-                "COMPLETE_LOOK",
-                "agent",
-                "complete_look",
-                CompleteLookArgs(
-                    anchor_product_slug=slug,
-                    occasion=occasion,
-                    max_budget_vnd=self._max_price(matchable),
-                ),
-            )
+            return self.complete_look(normalized, slug)
         if any(term in matchable for term in self._advice_terms):
             return RouteDecision("COMPLEX_SHOPPING_ADVICE", "agent")
         if slug and any(term in matchable for term in ("chi tiet", "san pham", "mau nay")):
@@ -289,7 +335,7 @@ class IntentRouter:
                 "search_products",
                 SearchProductsArgs(
                     keyword=self._keyword(matchable),
-                    color=self._color(matchable),
+                    color=self._color(normalized),
                     size=self._size_value(matchable),
                     max_price=self._max_price(matchable),
                     limit=6,
@@ -303,23 +349,45 @@ class IntentRouter:
     def _normalize(value: str) -> str:
         return normalize_catalog_text(value)
 
-    @staticmethod
-    def _fold(value: str) -> str:
-        decomposed = unicodedata.normalize("NFKD", value)
-        without_marks = "".join(
-            character for character in decomposed if not unicodedata.combining(character)
+    _fold = staticmethod(_fold)
+
+    def complete_look(self, message: str, slug: str | None) -> RouteDecision:
+        normalized = self._normalize(message)
+        matchable = _fold(normalized)
+        color = self._color(normalized)
+        return RouteDecision(
+            "COMPLETE_LOOK",
+            "agent",
+            "complete_look",
+            CompleteLookArgs(
+                anchor_product_slug=slug,
+                occasion=next(
+                    (
+                        occasion
+                        for occasion, terms in _OCCASIONS
+                        if any(_has_word(matchable, term) for term in terms)
+                    ),
+                    None,
+                ),
+                palette=[_NORMALIZED_COLORS[color]] if color else [],
+                max_budget_vnd=self._max_price(matchable),
+            ),
         )
-        return without_marks.replace("đ", "d")
 
     def _color(self, value: str) -> str | None:
-        return next(
-            (
-                label
-                for color, label in self._colors.items()
-                if re.search(rf"(?<!\w){re.escape(color)}(?!\w)", value)
-            ),
-            None,
-        )
+        normalized = self._normalize(value)
+        folded = _fold(normalized)
+        if normalized != folded:
+            return next(
+                (label for word, label in self._colors.items() if _has_word(normalized, word)),
+                None,
+            )
+        # Unaccented input: "do" alone is usually "đồ"/"đó", so require "mau do".
+        for word, label in self._colors.items():
+            plain = _fold(word)
+            if _has_word(folded, "mau do" if plain == "do" else plain):
+                return label
+        return None
 
     def _size_value(self, value: str) -> str | None:
         match = self._size.search(value)
@@ -361,7 +429,8 @@ class IntentRouter:
         cleaned = re.sub(r"\bvay\b", "đầm", cleaned)
         cleaned = re.sub(r"\bquan\b", "quần", cleaned)
         for token in (
-            *self._colors.keys(),
+            *(_fold(word) for word in self._colors if _fold(word) != "do"),
+            "mau do",
             "tim",
             "cho xem",
             "giup toi",

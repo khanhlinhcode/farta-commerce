@@ -13,6 +13,7 @@ class ApiModel(BaseModel):
 
 
 Availability = Literal["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK"]
+OutfitSlot = Literal["TOP", "BOTTOM", "DRESS", "OUTERWEAR", "SHOES", "ACCESSORY"]
 AvailabilityResolutionStatus = Literal["MATCHED", "NOT_FOUND", "AMBIGUOUS"]
 KnowledgeSourceType = Literal[
     "PRODUCT",
@@ -85,6 +86,21 @@ class KnowledgeCitation(ApiModel):
         return value
 
 
+class OutfitItem(ApiModel):
+    product_slug: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=120)
+    slot: OutfitSlot
+    reason_codes: list[
+        Literal[
+            "CATEGORY_MATCH",
+            "OCCASION_MATCH",
+            "PALETTE_MATCH",
+            "MATERIAL_MATCH",
+            "BUDGET_MATCH",
+            "AVAILABLE",
+        ]
+    ] = Field(default_factory=list, max_length=8)
+
+
 class InternalChatResponse(ApiModel):
     request_id: str
     conversation_id: str
@@ -93,6 +109,7 @@ class InternalChatResponse(ApiModel):
     message: str
     products: list[ProductReference] = Field(default_factory=list, max_length=12)
     citations: list[KnowledgeCitation] = Field(default_factory=list, max_length=8)
+    outfit: list[OutfitItem] = Field(default_factory=list, max_length=6)
     error: ChatError | None = None
 
 
@@ -141,6 +158,7 @@ class ToolAvailabilityResolution(ApiModel):
 
 class RecommendationResult(ApiModel):
     product: ProductReference
+    slot: OutfitSlot | None = None
     score: float = Field(ge=0)
     reason_codes: list[str] = Field(default_factory=list, max_length=8)
     evidence_codes: list[str] = Field(default_factory=list, max_length=8)

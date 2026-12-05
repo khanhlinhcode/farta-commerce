@@ -12,8 +12,8 @@ from pydantic import BaseModel
 from app.config import Settings
 from app.schemas.chat import KnowledgeToolResponse, ToolResponse
 from app.tools.schemas import (
-    ProductAvailabilityArgs,
     CompleteLookArgs,
+    ProductAvailabilityArgs,
     ProductDetailsArgs,
     RelatedProductsArgs,
     SearchKnowledgeArgs,
