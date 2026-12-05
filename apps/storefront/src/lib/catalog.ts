@@ -1,3 +1,4 @@
+import type { RecommendationResult } from "@farta/types";
 export type Media = {
   id: string;
   secureUrl: string;
@@ -36,8 +37,26 @@ export type Product = {
   shortDescription: string | null;
   description: string | null;
   occasion: "casual" | "work" | "formal" | "party" | "travel" | "active" | null;
-  material: "cotton" | "linen" | "silk" | "wool" | "polyester" | "denim" | "leather" | "viscose" | "modal" | null;
-  cutStyle: "regular" | "relaxed" | "slim" | "oversized" | "straight" | "a-line" | "bodycon" | null;
+  material:
+    | "cotton"
+    | "linen"
+    | "silk"
+    | "wool"
+    | "polyester"
+    | "denim"
+    | "leather"
+    | "viscose"
+    | "modal"
+    | null;
+  cutStyle:
+    | "regular"
+    | "relaxed"
+    | "slim"
+    | "oversized"
+    | "straight"
+    | "a-line"
+    | "bodycon"
+    | null;
   recommendationReady: boolean;
   categoryIds: string[];
   /**
@@ -165,6 +184,13 @@ export function getProducts(
     `/products${query.size ? `?${query}` : ""}`,
     mode,
   );
+}
+
+/** Complete-the-look suggestions, around a product or standalone. */
+export function getOutfit(productSlug?: string) {
+  const query = new URLSearchParams({ mode: "COMPLETE_LOOK", limit: "4" });
+  if (productSlug) query.set("productSlug", productSlug);
+  return publicRequest<RecommendationResult[]>(`/recommendations?${query}`);
 }
 
 function scalar(value: string | string[] | undefined): string | undefined {

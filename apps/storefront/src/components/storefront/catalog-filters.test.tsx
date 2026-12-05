@@ -61,7 +61,10 @@ describe("CatalogFilters mobile drawer", () => {
     render(<CatalogFilters categories={categories} />);
     expect(screen.getByLabelText("Giá từ")).toHaveAttribute("type", "number");
     expect(screen.getByLabelText("Đến")).toHaveAttribute("type", "number");
-    expect(screen.getByLabelText("Giá từ")).toHaveAttribute("id", "catalog-min-price");
+    expect(screen.getByLabelText("Giá từ")).toHaveAttribute(
+      "id",
+      "catalog-min-price",
+    );
   });
 
   it("applies filters, closes and restores focus", () => {

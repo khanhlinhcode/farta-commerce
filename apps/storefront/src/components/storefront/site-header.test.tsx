@@ -10,11 +10,29 @@ const mocks = vi.hoisted(() => ({ pathname: "/shop" }));
 
 vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
 vi.mock("next/link", () => ({
-  default: ({ children, href, ...props }: { children: ReactNode; href: string }) => <a href={href} {...props}>{children}</a>,
+  default: ({
+    children,
+    href,
+    ...props
+  }: {
+    children: ReactNode;
+    href: string;
+  }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
 }));
 vi.mock("@tanstack/react-query", async () => {
-  const actual = await vi.importActual<typeof ReactQuery>("@tanstack/react-query");
-  return { ...actual, useQuery: ({ queryKey }: { queryKey: string[] }) => ({ data: queryKey[0] === "cart" ? { itemCount: 0 } : { items: [] } }) };
+  const actual = await vi.importActual<typeof ReactQuery>(
+    "@tanstack/react-query",
+  );
+  return {
+    ...actual,
+    useQuery: ({ queryKey }: { queryKey: string[] }) => ({
+      data: queryKey[0] === "cart" ? { itemCount: 0 } : { items: [] },
+    }),
+  };
 });
 
 describe("SiteHeader dialogs", () => {
@@ -32,7 +50,11 @@ describe("SiteHeader dialogs", () => {
 
   function renderHeader() {
     const client = new QueryClient();
-    return render(<QueryClientProvider client={client}><SiteHeader /></QueryClientProvider>);
+    return render(
+      <QueryClientProvider client={client}>
+        <SiteHeader />
+      </QueryClientProvider>,
+    );
   }
 
   it("restores menu trigger focus on Escape and wraps Tab in both directions", () => {

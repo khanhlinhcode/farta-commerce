@@ -7,6 +7,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ApiClientError } from "@/lib/api-client";
+
 import { AiChatWidget } from "./ai-chat-widget";
 
 const mocks = vi.hoisted(() => ({
@@ -87,7 +89,9 @@ describe("AiChatWidget", () => {
       },
       expect.any(AbortSignal),
     );
-    expect(screen.getByText("Tư vấn AI · sản phẩm đã xác minh")).toBeVisible();
+    expect(
+      screen.getByText("Trợ lý FARTA · dữ liệu đã xác minh"),
+    ).toBeVisible();
     expect(
       screen.getByRole("link", { name: "FARTA Essential Tee" }),
     ).toHaveAttribute("href", "/product/farta-essential-tee");
@@ -115,7 +119,7 @@ describe("AiChatWidget", () => {
       screen.getByRole("button", { name: "Tìm sản phẩm màu kem" }),
     );
     expect(
-      await screen.findByText("Tư vấn AI · sản phẩm đã xác minh"),
+      await screen.findByText("Trợ lý FARTA · dữ liệu đã xác minh"),
     ).toBeVisible();
   });
 
@@ -190,5 +194,103 @@ describe("AiChatWidget", () => {
       new Event("cancel", { bubbles: true, cancelable: true }),
     );
     await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  const reply = (overrides: Record<string, unknown> = {}) => ({
+    requestId: "request-123",
+    conversationId: "00000000-0000-4000-8000-000000000001",
+    status: "completed",
+    route: "agent",
+    message: "Gợi ý phối đồ:\n• Quần/chân váy: FARTA Trousers",
+    products: [
+      {
+        id: "p-1",
+        slug: "trousers",
+        name: "FARTA Trousers",
+        shortDescription: null,
+        imageUrl: null,
+        priceVnd: 699_000,
+        maxPriceVnd: 699_000,
+        availability: "IN_STOCK",
+        variants: [],
+      },
+    ],
+    citations: [],
+    outfit: [
+      {
+        productSlug: "trousers",
+        slot: "BOTTOM",
+        reasonCodes: ["AVAILABLE", "OCCASION_MATCH"],
+      },
+    ],
+    error: null,
+    ...overrides,
+  });
+
+  const open = () =>
+    fireEvent.click(
+      screen.getByRole("button", { name: "Mở FARTA Product Advisor" }),
+    );
+
+  it("styles the product being viewed and labels each outfit slot", async () => {
+    mocks.pathname = "/product/farta-essential-tee";
+    mocks.sendAiMessage.mockResolvedValue(reply());
+    render(<AiChatWidget />);
+    open();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Phối đồ với mẫu này" }),
+    );
+
+    expect(
+      await screen.findByText("Quần/chân váy · hợp dịp mặc"),
+    ).toBeVisible();
+    expect(mocks.sendAiMessage).toHaveBeenCalledWith(
+      {
+        message: "Phối đồ với mẫu này",
+        conversationId: null,
+        productSlug: "farta-essential-tee",
+      },
+      expect.any(AbortSignal),
+    );
+  });
+
+  it("starts a new conversation when the stored one has expired", async () => {
+    mocks.sendAiMessage
+      .mockResolvedValueOnce(reply())
+      .mockRejectedValueOnce(
+        new ApiClientError({ error: { message: "gone" } } as never, 404),
+      )
+      .mockResolvedValueOnce(reply({ message: "Cuộc trò chuyện mới." }));
+    render(<AiChatWidget />);
+    open();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Phối đồ đi làm dưới 2 triệu" }),
+    );
+    await screen.findByText("Quần/chân váy · hợp dịp mặc");
+    const input = screen.getByLabelText("Câu hỏi về sản phẩm");
+    fireEvent.change(input, { target: { value: "còn hàng không" } });
+    fireEvent.submit(input.closest("form")!);
+
+    expect(await screen.findByText("Cuộc trò chuyện mới.")).toBeVisible();
+    expect(mocks.sendAiMessage.mock.calls[2]?.[0]).toEqual({
+      message: "còn hàng không",
+      conversationId: null,
+    });
+  });
+
+  it("explains a rate limit without offering an immediate retry", async () => {
+    mocks.sendAiMessage.mockRejectedValue(
+      new ApiClientError({ error: { message: "slow down" } } as never, 429),
+    );
+    render(<AiChatWidget />);
+    open();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Tìm áo màu đen size M" }),
+    );
+
+    expect(await screen.findByText(/gửi hơi nhanh/)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Thử lại yêu cầu gần nhất" }),
+    ).not.toBeInTheDocument();
   });
 });

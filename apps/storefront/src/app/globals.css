@@ -2773,6 +2773,7 @@ img {
 
 .ai-message > p {
   margin: 0;
+  white-space: pre-line;
   font-size: 0.82rem;
   line-height: 1.65;
   overflow-wrap: anywhere;
@@ -3837,4 +3838,16 @@ body {
     min-height: 20rem;
     padding-inline: 1.25rem;
   }
+}
+
+.ai-product-card__caption {
+  margin-bottom: 0.2rem;
+  color: var(--farta-color-text-muted);
+  font-size: 0.7rem;
+}
+
+.product-card__info .outfit-rail__caption {
+  margin: 0 0 0.2rem;
+  color: var(--farta-color-text-muted);
+  font-size: 0.72rem;
 }

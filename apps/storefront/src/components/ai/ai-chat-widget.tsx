@@ -5,11 +5,24 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { sendAiMessage } from "@/lib/ai-client";
+import { ApiClientError } from "@/lib/api-client";
 import { AiChatPanel } from "./ai-chat-panel";
 import type { AiUiMessage } from "./ai-message-list";
 
 const hiddenRoutes = ["/cart", "/checkout", "/order-confirmation"];
 const requestTimeoutMs = 65_000;
+
+const productSuggestions = [
+  "Phối đồ với mẫu này",
+  "Mẫu này còn size M không?",
+  "Có mẫu tương tự không?",
+] as const;
+const generalSuggestions = [
+  "Phối đồ đi làm dưới 2 triệu",
+  "Tìm áo màu đen size M",
+  "Cho xem váy dưới 1 triệu",
+  "Tìm sản phẩm màu kem",
+] as const;
 
 const retryableErrorCodes = new Set([
   "AI_PROVIDER_FAILED",
@@ -30,7 +43,7 @@ export function AiChatWidget() {
     {
       id: "welcome",
       role: "assistant",
-      text: "Chào bạn. Tôi có thể giúp tìm sản phẩm FARTA theo màu, size và mức giá.",
+      text: "Chào bạn. Tôi có thể tìm sản phẩm FARTA, kiểm tra size còn hàng và gợi ý phối đồ.",
     },
   ]);
 
@@ -40,6 +53,8 @@ export function AiChatWidget() {
     },
     [],
   );
+
+  const productSlug = /^\/product\/([a-z0-9-]+)$/.exec(pathname)?.[1];
 
   if (hiddenRoutes.some((route) => pathname.startsWith(route))) return null;
 
@@ -63,10 +78,26 @@ export function AiChatWidget() {
       requestTimeoutMs,
     );
     try {
-      const result = await sendAiMessage(
-        { message, conversationId },
-        controller.signal,
-      );
+      const page = productSlug ? { productSlug } : {};
+      const send = (id: string | null) =>
+        sendAiMessage(
+          { message, conversationId: id, ...page },
+          controller.signal,
+        );
+      let result;
+      try {
+        result = await send(conversationId);
+      } catch (error) {
+        // The server forgets idle conversations; carry on in a new one.
+        if (
+          !conversationId ||
+          !(error instanceof ApiClientError) ||
+          error.status !== 404
+        ) {
+          throw error;
+        }
+        result = await send(null);
+      }
       setConversationId(result.conversationId);
       const unavailable = result.status === "unavailable";
       setMessages((current) => [
@@ -77,10 +108,9 @@ export function AiChatWidget() {
           text: result.message,
           products: result.products,
           citations: result.citations,
+          outfit: result.outfit,
           error: unavailable,
-          ...(result.status === "completed"
-            ? { source: result.route === "agent" ? "advisor" : "catalog" }
-            : {}),
+          verified: result.status === "completed",
         },
       ]);
       if (
@@ -94,18 +124,21 @@ export function AiChatWidget() {
     } catch (error) {
       const timedOut =
         error instanceof DOMException && error.name === "AbortError";
+      const limited = error instanceof ApiClientError && error.status === 429;
       setMessages((current) => [
         ...current,
         {
           id: crypto.randomUUID(),
           role: "assistant",
-          text: timedOut
-            ? "Yêu cầu đã hết thời gian chờ. Bạn có thể thử lại một lần hoặc tiếp tục khám phá tại trang Shop."
-            : "Trợ lý đang tạm thời không khả dụng. Bạn có thể thử lại một lần hoặc tiếp tục khám phá tại trang Shop.",
+          text: limited
+            ? "Bạn đang gửi hơi nhanh. Vui lòng đợi một chút rồi thử lại."
+            : timedOut
+              ? "Yêu cầu đã hết thời gian chờ. Bạn có thể thử lại một lần hoặc tiếp tục khám phá tại trang Shop."
+              : "Trợ lý đang tạm thời không khả dụng. Bạn có thể thử lại một lần hoặc tiếp tục khám phá tại trang Shop.",
           error: true,
         },
       ]);
-      if (!isRetry) setRetryMessage(message);
+      if (!isRetry && !limited) setRetryMessage(message);
     } finally {
       window.clearTimeout(timeout);
       if (requestControllerRef.current === controller) {
@@ -133,6 +166,7 @@ export function AiChatWidget() {
         open={open}
         loading={loading}
         messages={messages}
+        suggestions={productSlug ? productSuggestions : generalSuggestions}
         onClose={close}
         onRetry={retryMessage ? () => submit(retryMessage, true) : null}
         onSubmit={submit}

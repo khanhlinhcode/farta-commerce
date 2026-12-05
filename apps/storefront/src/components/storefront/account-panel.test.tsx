@@ -15,8 +15,17 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("next/link", () => ({
-  default: ({ children, href, ...props }: { children: ReactNode; href: string }) => (
-    <a href={href} {...props}>{children}</a>
+  default: ({
+    children,
+    href,
+    ...props
+  }: {
+    children: ReactNode;
+    href: string;
+  }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
   ),
 }));
 
@@ -43,14 +52,20 @@ describe("AccountPanel orders", () => {
       }
       return new Response(null, { status: 404 });
     });
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     render(
       <QueryClientProvider client={client}>
         <AccountPanel section="orders" />
       </QueryClientProvider>,
     );
-    expect(await screen.findByRole("heading", { name: "Chưa có đơn hàng" })).toBeInTheDocument();
-    expect(screen.getByText("Khi bạn đặt hàng, lịch sử thật sẽ xuất hiện tại đây.")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Chưa có đơn hàng" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Khi bạn đặt hàng, lịch sử thật sẽ xuất hiện tại đây."),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Phase 4/i)).not.toBeInTheDocument();
   });
 });

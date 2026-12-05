@@ -10,7 +10,10 @@ vi.mock("next/image", () => ({
 describe("MediaFrame", () => {
   it("marks decorative fallback as hidden from assistive technology", () => {
     render(<MediaFrame media={null} fallbackLabel="Sản phẩm" decorative />);
-    expect(screen.getByText("FARTA").parentElement).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByText("FARTA").parentElement).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 

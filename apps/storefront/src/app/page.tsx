@@ -4,10 +4,12 @@ import { ArrowRight } from "lucide-react";
 import { CampaignHeroMedia } from "@/components/storefront/campaign-hero-media";
 import { CatalogState } from "@/components/storefront/catalog-states";
 import { MediaFrame } from "@/components/storefront/media-frame";
+import { OutfitRail } from "@/components/storefront/outfit-rail";
 import { ProductGrid } from "@/components/storefront/product-grid";
 import {
   getBanners,
   getCategories,
+  getOutfit,
   getProducts,
   type Banner,
 } from "@/lib/catalog";
@@ -51,11 +53,13 @@ function Hero({ banner }: { banner: Banner | null }) {
 }
 
 export default async function HomePage() {
-  const [bannerResult, productResult, categoryResult] = await Promise.all([
-    getBanners(),
-    getProducts({ limit: 4, sort: "newest" }),
-    getCategories(),
-  ]);
+  const [bannerResult, productResult, categoryResult, outfitResult] =
+    await Promise.all([
+      getBanners(),
+      getProducts({ limit: 4, sort: "newest" }),
+      getCategories(),
+      getOutfit(),
+    ]);
 
   const banner = bannerResult.ok ? (bannerResult.data.items[0] ?? null) : null;
   const products = productResult.ok ? productResult.data.items : [];
@@ -102,6 +106,11 @@ export default async function HomePage() {
           />
         )}
       </section>
+
+      <OutfitRail
+        title="Set đồ gợi ý"
+        items={outfitResult.ok ? outfitResult.data : []}
+      />
 
       {featuredCategory && (
         <section

@@ -11,6 +11,7 @@ vi.mock("@/lib/catalog", () => ({
     ok: true,
     data: { items: [] },
   }),
+  getOutfit: vi.fn().mockResolvedValue({ ok: true, data: [] }),
   getProducts: vi.fn().mockResolvedValue({
     ok: true,
     data: { items: [], page: 1, limit: 4, total: 0 },

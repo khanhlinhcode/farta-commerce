@@ -11,9 +11,11 @@ const currency = new Intl.NumberFormat("vi-VN", {
 
 export function AiProductCard({
   product,
+  caption,
   onNavigate,
 }: {
   product: AiProductReference;
+  caption?: string | undefined;
   onNavigate: () => void;
 }) {
   return (
@@ -45,6 +47,7 @@ export function AiProductCard({
               : "Còn hàng"}
         </p>
         <h3>{product.name}</h3>
+        {caption && <p className="ai-product-card__caption">{caption}</p>}
         <p>{currency.format(product.priceVnd)}</p>
         <Link
           href={`/product/${product.slug}`}
