@@ -17,7 +17,11 @@ import {
 import { adminApi, type Product } from "../../lib/api";
 import { errorMessage } from "../../lib/errors";
 import { parseAdminListState, updateAdminListState } from "../list-state";
-import { productSchema, type ProductInput } from "./product-schema";
+import {
+  productSchema,
+  type ProductFormInput,
+  type ProductInput,
+} from "./product-schema";
 
 export function ProductsPage() {
   const queryClient = useQueryClient();
@@ -34,7 +38,7 @@ export function ProductsPage() {
     queryKey: ["categories"],
     queryFn: () => adminApi.categories(),
   });
-  const form = useForm<ProductInput>({
+  const form = useForm<ProductFormInput, unknown, ProductInput>({
     resolver: zodResolver(productSchema),
     defaultValues: {
       name: "",

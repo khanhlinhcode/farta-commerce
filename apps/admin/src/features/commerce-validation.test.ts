@@ -5,7 +5,9 @@ import { categorySchema } from "./categories/category-schema";
 import { inventoryAdjustmentSchema } from "./inventory/inventory-schema";
 import { allowedOrderTransitions } from "./orders/order-state";
 import { productSchema } from "./products/product-schema";
+import { toProductFormValues } from "./variants/product-detail-page";
 import { variantSchema } from "./variants/variant-schema";
+import type { Product } from "../lib/api";
 
 describe("Admin commerce form contracts", () => {
   it("uses the same bounded category validation for create and update forms", () => {
@@ -40,6 +42,74 @@ describe("Admin commerce form contracts", () => {
     expect(result.success && result.data.occasion).toBeUndefined();
     expect(result.success && result.data.material).toBeUndefined();
     expect(result.success && result.data.cutStyle).toBeUndefined();
+  });
+
+  it("accepts valid catalog values and rejects invalid values", () => {
+    const valid = productSchema.safeParse({
+      name: "Essential Tee",
+      categoryIds: ["category-1"],
+      occasion: "casual",
+      material: "cotton",
+      cutStyle: "regular",
+      status: "DRAFT",
+    });
+    expect(valid.success).toBe(true);
+    expect(
+      productSchema.safeParse({
+        name: "Essential Tee",
+        categoryIds: ["category-1"],
+        occasion: "unknown",
+        material: "cotton",
+        cutStyle: "regular",
+        status: "DRAFT",
+      }).success,
+    ).toBe(false);
+    expect(
+      variantSchema.safeParse({
+        sku: "FAR-TEE-BLK-M",
+        color: "Black",
+        normalizedColor: "black",
+        size: "M",
+        price: 299_000,
+        lowStockThreshold: 5,
+      }).success,
+    ).toBe(true);
+    expect(
+      variantSchema.safeParse({
+        sku: "FAR-TEE-BLK-M",
+        color: "Black",
+        normalizedColor: "not-a-color",
+        size: "M",
+        price: 299_000,
+        lowStockThreshold: 5,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("guards invalid catalog values before resetting product forms", () => {
+    const product: Product = {
+      id: "product-1",
+      name: "Essential Tee",
+      slug: "essential-tee",
+      status: "INVALID",
+      categoryIds: ["category-1"],
+      coverMediaId: null,
+      mediaIds: [],
+      shortDescription: null,
+      description: null,
+      occasion: "unknown",
+      material: "cotton",
+      cutStyle: "regular",
+      recommendationReady: false,
+      tags: [],
+      seo: { title: null, description: null },
+      updatedAt: "2026-12-05T00:00:00.000Z",
+    };
+
+    expect(toProductFormValues(product)).toBeNull();
+    expect(
+      toProductFormValues({ ...product, occasion: "casual", status: "ACTIVE" }),
+    ).toMatchObject({ occasion: "casual", status: "ACTIVE" });
   });
 
   it("requires a product name and category", () => {

@@ -10,10 +10,38 @@ import { Button, Surface } from "@farta/ui";
 import { MediaPicker } from "../../components/media-picker";
 import { PageHeader, QueryState } from "../../components/page";
 import { InventoryAdjustment } from "../inventory/inventory-adjustment";
-import { adminApi, type Variant } from "../../lib/api";
+import { adminApi, type Product, type Variant } from "../../lib/api";
 import { errorMessage } from "../../lib/errors";
-import { productSchema, type ProductInput } from "../products/product-schema";
-import { variantSchema, type VariantInput } from "./variant-schema";
+import {
+  productSchema,
+  type ProductFormInput,
+  type ProductInput,
+} from "../products/product-schema";
+import {
+  variantSchema,
+  type VariantFormInput,
+  type VariantInput,
+} from "./variant-schema";
+
+export function toProductFormValues(
+  product: Product,
+): ProductFormInput | null {
+  const parsed = productSchema.safeParse({
+    name: product.name,
+    categoryIds: product.categoryIds,
+    coverMediaId: product.coverMediaId ?? "",
+    shortDescription: product.shortDescription ?? "",
+    description: product.description ?? "",
+    occasion: product.occasion ?? "",
+    material: product.material ?? "",
+    cutStyle: product.cutStyle ?? "",
+    tags: product.tags.join(", "),
+    seoTitle: product.seo.title ?? "",
+    seoDescription: product.seo.description ?? "",
+    status: product.status,
+  });
+  return parsed.success ? parsed.data : null;
+}
 
 export function ProductDetailPage() {
   const { productId = "" } = useParams();
@@ -32,7 +60,7 @@ export function ProductDetailPage() {
     queryKey: ["categories", "product-editor"],
     queryFn: () => adminApi.categories({ limit: 100 }),
   });
-  const productForm = useForm<ProductInput>({
+  const productForm = useForm<ProductFormInput, unknown, ProductInput>({
     resolver: zodResolver(productSchema),
     defaultValues: {
       name: "",
@@ -51,20 +79,8 @@ export function ProductDetailPage() {
   });
   useEffect(() => {
     if (!product.data) return;
-    productForm.reset({
-      name: product.data.name,
-      categoryIds: product.data.categoryIds,
-      coverMediaId: product.data.coverMediaId ?? "",
-      shortDescription: product.data.shortDescription ?? "",
-      description: product.data.description ?? "",
-      occasion: product.data.occasion ?? undefined,
-      material: product.data.material ?? undefined,
-      cutStyle: product.data.cutStyle ?? undefined,
-      tags: product.data.tags.join(", "),
-      seoTitle: product.data.seo.title ?? "",
-      seoDescription: product.data.seo.description ?? "",
-      status: product.data.status as ProductInput["status"],
-    });
+    const values = toProductFormValues(product.data);
+    if (values) productForm.reset(values);
   }, [product.data, productForm]);
   const saveProduct = useMutation({
     mutationFn: (value: ProductInput) =>
@@ -92,7 +108,7 @@ export function ProductDetailPage() {
       await queryClient.invalidateQueries({ queryKey: ["products"] });
     },
   });
-  const form = useForm<VariantInput>({
+  const form = useForm<VariantFormInput, unknown, VariantInput>({
     resolver: zodResolver(variantSchema),
     defaultValues: {
       sku: "",

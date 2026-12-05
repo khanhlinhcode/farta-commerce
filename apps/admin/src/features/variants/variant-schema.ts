@@ -22,7 +22,7 @@ export const variantSchema = z
     sku: z.string().trim().min(2, "SKU cần ít nhất 2 ký tự."),
     color: z.string().trim().min(1, "Nhập màu."),
     normalizedColor: z.enum(CATALOG_NORMALIZED_COLORS, {
-      errorMap: () => ({ message: "Chọn màu chuẩn." }),
+      message: "Chọn màu chuẩn.",
     }),
     colorCode: z.string().trim().max(20).optional(),
     size: z.string().trim().min(1, "Nhập size."),
@@ -43,4 +43,5 @@ export const variantSchema = z
     },
   );
 
-export type VariantInput = z.infer<typeof variantSchema>;
+export type VariantInput = z.output<typeof variantSchema>;
+export type VariantFormInput = z.input<typeof variantSchema>;
