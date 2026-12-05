@@ -343,7 +343,7 @@ async def test_just_now_is_not_read_as_a_fit_question():
 
 async def test_fit_question_wins_over_the_knowledge_route():
     commerce = Commerce()
-    result = await run(commerce, "áo này mặc vừa người 55kg không?", ["tee"], rag=True)
+    result = await run(commerce, "chất liệu mẫu này có vừa người không?", ["tee"], rag=True)
 
     assert "không đoán số đo" in result.message
     assert commerce.calls == []
