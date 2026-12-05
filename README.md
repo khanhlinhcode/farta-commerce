@@ -4,12 +4,14 @@ Production-oriented fashion commerce platform built as a TypeScript/Python monor
 a premium Next.js storefront, an operational React admin, a security-focused NestJS commerce API,
 and a private Pydantic AI Product Advisor that can access only allowlisted public catalog tools.
 
-> **Release status:** staging candidate. Core commerce and automated release gates are implemented;
-> production payment-provider delivery, OAuth, transactional email, alerting and production-scale
-> capacity are not yet validated. The Product Advisor passed three consecutive grounded synthetic
-> Groq flows on staging on 2026-10-29. That bounded canary was closed and provider-off restored.
-> Continuous provider-on staging still requires a separate, metered pilot and operational review;
-> the current effective provider flags must be verified in Northflank before rollout.
+> **Release status:** local staging candidate at `a1ebaa4`. Current exact-HEAD evidence is recorded in
+> [the release matrix](docs/release/current-release-matrix.md): lint, typecheck, workspace tests and
+> provider-free AI evaluations pass; formatting is blocked by untracked planning/session artifacts,
+> the Next.js build stops on a known security vulnerability, and the production dependency audit
+> reports 20 vulnerabilities. Payment-provider delivery, OAuth, transactional email, alerting,
+> backup/restore, deployment flags and production-scale capacity remain not validated. The bounded
+> 2026-10-29 Groq canary is historical; provider-off remains the safe effective state until a new
+> approved, metered pilot is independently verified.
 
 ## Live staging
 

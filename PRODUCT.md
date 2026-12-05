@@ -72,14 +72,15 @@ FARTA combines an editorial, product-photography-led Vietnamese fashion experien
 
 | Area                                  | Status                   | Evidence boundary                                                                                                                                                           |
 | ------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Phase 0–4 commerce foundation         | Implemented locally      | Unit, integration, security, concurrency and build gates                                                                                                                    |
-| Development catalog and media         | Implemented locally      | Idempotent seed with finalized development Cloudinary assets                                                                                                                |
-| Browser release coverage              | Exact-commit validated   | Chromium 29 passed / 2 expected skipped; Firefox 26/1 in GitHub Actions `39879376074`; WebKit 26/1                                                                          |
-| Staging deployment                    | Candidate validated      | Custom domains are live; Phase 5D Chromium/WebKit gates are green, but Free-plan capacity is not a production guarantee                                                     |
-| SePay/OAuth/email provider validation | Not validated externally | Test-mode accounts, public HTTPS callbacks and provider delivery required                                                                                                   |
-| AI shopping assistant                 | Provider-off / blocked   | Phase 6E typed availability remediation is deployed and offline/CI green; Campaign 04 remains closed at 5/7, Campaign 05 is not authorized or run, and RAG remains disabled |
-| Release remediation                   | Phase 5D validated       | Cache/prefetch/sitemap fixes, full Chromium/WebKit runs and an exact committed Storefront deployment                                                                        |
-| Phase 6 external/operational gates    | Blocked                  | No provider has passed three consecutive grounded flows; alert receipt, email, OAuth, SePay Test mode, backup/restore and Redis recovery still need external evidence       |
+| Phase 0–4 commerce foundation         | Implemented locally      | Exact-HEAD workspace tests pass: 240 tests; build is blocked by Next.js security fatal                                                                                     |
+| Development catalog and media         | Implemented locally      | Existing development seed and media boundary; current import/rights evidence remains separate                                                                            |
+| Browser release coverage              | Not validated on this SHA | Historical browser reports are not current deployment proof                                                                                                                |
+| Staging deployment                    | Not validated on this SHA | Current deployed SHA and effective flags are not available in this snapshot                                                                                               |
+| SePay/OAuth/email provider validation | Not validated externally | Test-mode accounts, public HTTPS callbacks, mailbox delivery and provider evidence required                                                                               |
+| AI shopping assistant                 | Provider-off / offline-pass | Current AI service: 150 tests, Product Advisor 62/62 and knowledge 15/15, provider calls 0; no live provider claim                                                        |
+| Semantic RAG                          | Not validated              | Atlas Vector Search index/profile/corpus/latency/cost/recovery evidence is missing; production RAG remains disabled                                                        |
+| Release remediation                   | Historical                  | Prior Phase 5/6 reports remain historical and must not be read as current release evidence                                                                               |
+| Phase 6 external/operational gates    | Blocked                     | Alert receipt, email, OAuth, SePay Test mode, backup/restore, Redis recovery and production SLO evidence remain open                                                      |
 
 ## Accessibility & Inclusion
 
