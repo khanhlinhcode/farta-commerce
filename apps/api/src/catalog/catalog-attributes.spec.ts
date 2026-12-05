@@ -1,3 +1,5 @@
+import "reflect-metadata";
+
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -29,6 +31,7 @@ describe("canonical catalog attributes", () => {
       plainToInstance(CreateVariantDto, {
         sku: "TEE-BLK-M",
         color: "Đen",
+        normalizedColor: "black",
         size: "M",
         price: 399000,
       }),
