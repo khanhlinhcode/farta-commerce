@@ -6,6 +6,7 @@ import {
   parseDevelopmentSeedManifest,
   seedCatalog,
 } from "./development-seed";
+import { normalizeSku } from "../catalog/catalog.utils";
 import { composeOutfit } from "../recommendations/outfit-ranking";
 import { assertOwnerBootstrapEnvironment } from "./bootstrap-owner";
 import { assertStagingSampleSeedEnvironment } from "./staging-sample-seed";
@@ -180,5 +181,14 @@ describe("development seed safety", () => {
     expect(
       composeOutfit({ occasion: "work", limit: 6 }, candidates).length,
     ).toBeGreaterThanOrEqual(3);
+  });
+
+  it("uses SKUs in their stored form so a rerun finds them", () => {
+    const { products } = seedCatalog(
+      parseDevelopmentSeedManifest(withOutfitAssets()),
+    );
+    const skus = products.flatMap((p) => p.variants.map((v) => v.sku));
+
+    expect(skus).toEqual(skus.map((sku) => normalizeSku(sku)));
   });
 });

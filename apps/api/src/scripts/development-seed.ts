@@ -411,7 +411,7 @@ const products = [
     tags: [SEED_TAG, "outfit"],
     variants: [
       {
-        sku: "DEV-FAR-TOT-BLK-Free",
+        sku: "DEV-FAR-TOT-BLK-FREE",
         color: "Đen",
         normalizedColor: "black",
         colorCode: "#171717",
