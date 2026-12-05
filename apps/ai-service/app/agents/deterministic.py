@@ -5,6 +5,8 @@ validate its response, and the reply is rendered from that evidence only. No
 provider is called and no free text is invented.
 """
 
+import re
+
 from pydantic import ValidationError
 
 from app.agents.state import AgentState
@@ -12,6 +14,8 @@ from app.catalog_normalization import canonical_tool_arguments, normalize_catalo
 from app.routing.intent_router import (
     IntentRouter,
     RouteDecision,
+    _fold,
+    _has_word,
     is_outfit_request,
 )
 from app.schemas.chat import ChatError, ProductReference
@@ -22,6 +26,12 @@ HELP_MESSAGE = (
     "Mình có thể tìm sản phẩm theo màu, size, giá; kiểm tra còn hàng; "
     "và gợi ý phối đồ (ví dụ: “Phối đồ đi làm dưới 2 triệu”). Bạn cần gì?"
 )
+FIT_MESSAGE = (
+    "FARTA không đoán số đo cơ thể và không bảo đảm độ vừa vặn. Bạn xem bảng size, "
+    "chọn size còn hàng trên thẻ sản phẩm, hoặc hỏi mình “mẫu này còn size M không?”."
+)
+_FIT_TERMS = ("mac vua", "vua khong", "vua van", "so do", "mac size gi", "can nang", "chieu cao")
+_FIT_PHRASE = re.compile(r"\b(?:có vừa|vừa vặn|vừa người|mặc vừa|vừa không)\b")
 SLOT_LABELS = {
     "TOP": "Áo",
     "BOTTOM": "Quần/chân váy",
@@ -54,7 +64,17 @@ def _names(products: list[ProductReference]) -> str:
     return ", ".join(product.name for product in products[:6])
 
 
+def _asks_about_fit(message: str) -> bool:
+    folded = _fold(normalize_catalog_text(message))
+    if any(_has_word(folded, term) for term in _FIT_TERMS):
+        return True
+    # Accented "vừa" also means "just now", so require a fit-shaped phrase.
+    return _FIT_PHRASE.search(message.casefold()) is not None
+
+
 async def deterministic_response(executor, request, decision: RouteDecision, digest: str):
+    if decision.tool != "search_knowledge" and _asks_about_fit(request.message):
+        return executor._response(request, "clarification", "agent", FIT_MESSAGE)
     if decision.tool is None:
         message = normalize_catalog_text(request.message)
         if not is_outfit_request(message):

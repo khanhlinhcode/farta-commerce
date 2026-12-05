@@ -1,3 +1,4 @@
+import asyncio
 import json
 import statistics
 import time
@@ -7,6 +8,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.evaluation.advisor_run import run_advisor
+from app.evaluation.report import commit_id
 from app.routing.intent_router import Intent, IntentRouter
 
 DATASET_PATH = Path(__file__).with_name("vietnamese_product_advisor_v1.jsonl")
@@ -161,6 +164,17 @@ def evaluate(path: Path = DATASET_PATH) -> dict[str, object]:
     ordered = sorted(route_latencies)
     return {
         "dataset_version": "v1",
+        "profile": "provider-off-deterministic",
+        "commit": commit_id(),
+        "metrics": {
+            "route_accuracy": {"numerator": route_correct, "denominator": len(cases)},
+            "execution_mode_accuracy": {
+                "numerator": execution_mode_correct,
+                "denominator": len(cases),
+            },
+            "tool_selection_accuracy": {"numerator": tool_correct, "denominator": tool_checks},
+            **asyncio.run(run_advisor(cases)),
+        },
         "cases": len(cases),
         "unique_case_ids": len({case.case_id for case in cases}),
         "categories": dict(sorted(Counter(case.category for case in cases).items())),

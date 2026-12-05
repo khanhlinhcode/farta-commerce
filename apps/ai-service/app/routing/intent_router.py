@@ -274,6 +274,16 @@ class IntentRouter:
             for source_type, terms in self._knowledge_terms.items()
             if any(term in matchable for term in terms)
         ]
+        # Without retrieval, a question about the item on screen still has an
+        # answer: its public product record.
+        describes_item = knowledge_sources == ["PRODUCT"] and not self._rag_enabled and slug
+        if describes_item:
+            return RouteDecision(
+                "PUBLIC_PRODUCT_DETAILS",
+                "agent",
+                "get_product_details",
+                ProductDetailsArgs(slug=slug),
+            )
         if knowledge_sources:
             if not self._rag_enabled:
                 return RouteDecision("UNSUPPORTED", "unsupported")

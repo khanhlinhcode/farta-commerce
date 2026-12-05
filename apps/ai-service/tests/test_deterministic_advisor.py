@@ -306,3 +306,35 @@ async def test_a_look_is_built_around_the_item_only_when_asked(message, anchored
 
 def test_short_million_form_is_read_as_a_tenth():
     assert IntentRouter().route("Tìm áo dưới 1tr5", []).arguments.max_price == 1_500_000
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Mẫu này mặc có vừa mình không?",
+        "Số đo của mình là 84-64-90 thì mặc vừa không?",
+        "minh cao 1m60 nang 50kg mac size gi",
+    ],
+)
+async def test_fit_questions_never_get_a_fit_promise(message):
+    commerce = Commerce()
+    result = await run(commerce, message, ["tee"])
+
+    assert result.status == "clarification"
+    assert "không đoán số đo" in result.message
+    assert commerce.calls == []
+
+
+async def test_material_question_about_the_item_shows_it_when_rag_is_off():
+    commerce = Commerce()
+    result = await run(commerce, "Mẫu này giá bao nhiêu, chất liệu gì?", ["tee"])
+
+    assert [call[0] for call in commerce.calls] == ["get_product_details"]
+    assert result.status == "completed"
+
+
+async def test_just_now_is_not_read_as_a_fit_question():
+    commerce = Commerce()
+    await run(commerce, "Mình vừa xem mẫu này, còn hàng không?", ["tee"])
+
+    assert [call[0] for call in commerce.calls] == ["get_product_availability"]
