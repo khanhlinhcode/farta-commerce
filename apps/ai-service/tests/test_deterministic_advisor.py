@@ -256,3 +256,12 @@ def test_tool_arguments_match_the_commerce_api_contract():
 def test_vietnamese_occasions_map_to_catalog_values(message, occasion):
     decision = IntentRouter().route(message, ["tee"])
     assert decision.arguments.occasion == occasion
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["//evil.example", "/help/%2e%2e", "/help?x=1", "/a\\b", "/help/../x", "/help#a"],
+)
+def test_citation_paths_must_be_plain_internal_paths(path):
+    with pytest.raises(ValueError):
+        KnowledgeCitation(**{**CITATION.model_dump(), "canonical_path": path})

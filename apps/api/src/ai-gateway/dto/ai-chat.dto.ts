@@ -15,4 +15,11 @@ export class AiChatDto {
   message!: string;
 
   @IsOptional() @IsUUID("4") conversationId?: string | null;
+
+  /** Slug of the product page the shopper is viewing, used as "this item". */
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  productSlug?: string;
 }

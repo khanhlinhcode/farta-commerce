@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 
 def to_camel(value: str) -> str:
@@ -70,20 +70,17 @@ class KnowledgeCitation(ApiModel):
     source_type: KnowledgeSourceType
     source_id: str = Field(min_length=1, max_length=160)
     title: str = Field(min_length=1, max_length=200)
-    canonical_path: str = Field(pattern=r"^/\S{1,499}$", max_length=500)
+    # Same grammar as apps/api/src/common/internal-path.ts.
+    canonical_path: str = Field(
+        pattern=r"^/(?:[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*)?/?$",
+        max_length=500,
+    )
     chunk_id: str = Field(pattern=r"^ragchunk_[a-f0-9]{64}$", max_length=80)
     chunk_ordinal: int = Field(ge=0, le=10_000)
     excerpt: str = Field(min_length=1, max_length=4_000)
     source_version: str = Field(min_length=1, max_length=160)
     source_updated_at: str = Field(min_length=20, max_length=40)
     content_trust: Literal["UNTRUSTED_PUBLIC_CONTENT"]
-
-    @field_validator("canonical_path")
-    @classmethod
-    def validate_canonical_path(cls, value: str) -> str:
-        if value.startswith("//") or ".." in value:
-            raise ValueError("Canonical citation path is invalid.")
-        return value
 
 
 class OutfitItem(ApiModel):

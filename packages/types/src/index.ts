@@ -64,9 +64,16 @@ export type AiProductReference = {
   }>;
 };
 
+export type AiOutfitItem = {
+  productSlug: string;
+  slot: OutfitSlot;
+  reasonCodes: ReadonlyArray<AiRecommendationReasonCode>;
+};
+
 export type AiChatRequest = {
   message: string;
   conversationId?: string | null;
+  productSlug?: string;
 };
 
 export type AiChatResponse = {
@@ -77,6 +84,7 @@ export type AiChatResponse = {
   message: string;
   products: ReadonlyArray<AiProductReference>;
   citations: ReadonlyArray<AiCitation>;
+  outfit: ReadonlyArray<AiOutfitItem>;
   error: { code: string; message: string } | null;
 };
 

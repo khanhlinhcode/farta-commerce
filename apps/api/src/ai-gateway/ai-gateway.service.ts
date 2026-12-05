@@ -16,10 +16,33 @@ import { z } from "zod";
 
 import { AiToolsService } from "../ai-tools/ai-tools.service";
 import { ApiException } from "../common/api-exception";
+import { isInternalPath } from "../common/internal-path";
 import type { Environment } from "../config/environment";
 import { RagCitationResolverService } from "../rag/retrieval/rag-citation-resolver.service";
 import { AiConversationCredentialService } from "./ai-conversation-credential.service";
 import { AiConversationService } from "./ai-conversation.service";
+
+const outfitSchema = z
+  .object({
+    productSlug: z.string().max(120),
+    slot: z.enum(["TOP", "BOTTOM", "DRESS", "OUTERWEAR", "SHOES", "ACCESSORY"]),
+    reasonCodes: z
+      .array(
+        z.enum([
+          "CATEGORY_MATCH",
+          "OCCASION_MATCH",
+          "PALETTE_MATCH",
+          "MATERIAL_MATCH",
+          "BUDGET_MATCH",
+          "AVAILABLE",
+        ]),
+      )
+      .max(8),
+  })
+  .strict();
+
+const unique = (values: readonly string[]) =>
+  new Set(values).size === values.length;
 
 const aiResponseSchema = z
   .object({
@@ -34,11 +57,30 @@ const aiResponseSchema = z
     citations: z
       .array(z.object({ citationId: z.string().min(1).max(100) }).passthrough())
       .max(8),
+    outfit: z.array(outfitSchema).max(6).default([]),
     error: z
       .object({ code: z.string().max(80), message: z.string().max(300) })
       .nullable(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (value) =>
+      // Only an "unavailable" reply carries an error, and only a "completed"
+      // reply may carry evidence.
+      (value.status === "unavailable") === (value.error !== null) &&
+      (value.status === "completed" ||
+        value.products.length + value.citations.length + value.outfit.length ===
+          0),
+  )
+  .refine((value) => {
+    const slugs = value.products.map((product) => product.slug);
+    return (
+      unique(slugs) &&
+      unique(value.citations.map((citation) => citation.citationId)) &&
+      unique(value.outfit.map((item) => item.productSlug)) &&
+      value.outfit.every((item) => slugs.includes(item.productSlug))
+    );
+  });
 
 @Injectable()
 export class AiGatewayService {
@@ -71,6 +113,7 @@ export class AiGatewayService {
     conversationId: string | null | undefined,
     request: Request,
     response: Response,
+    productSlug?: string,
   ): Promise<AiChatResponse> {
     if (!this.enabled) {
       return this.unavailable(
@@ -86,16 +129,26 @@ export class AiGatewayService {
       owner,
     );
 
+    // The page the shopper is on wins as "this item": the router reads the last.
+    const selectedProductSlugs = productSlug
+      ? [
+          ...conversation.selectedProductSlugs.filter(
+            (slug) => slug !== productSlug,
+          ),
+          productSlug,
+        ].slice(-6)
+      : conversation.selectedProductSlugs;
+
     const payload = JSON.stringify({
       requestId: String(request.id),
       conversationId: conversation.id,
       message: message.trim(),
       history: conversation.turns,
-      selectedProductSlugs: conversation.selectedProductSlugs,
+      selectedProductSlugs,
     });
     const path = "/v1/chat";
     const headers = this.sign("POST", path, payload);
-    let parsed: z.infer<typeof aiResponseSchema>;
+    let body: unknown;
     try {
       const upstream = await fetch(`${this.serviceUrl}${path}`, {
         method: "POST",
@@ -104,21 +157,20 @@ export class AiGatewayService {
         signal: AbortSignal.timeout(this.timeoutMs),
       });
       if (!upstream.ok) throw new Error("AI service rejected the request.");
-      parsed = aiResponseSchema.parse(await upstream.json());
+      body = await upstream.json();
     } catch {
       throw new ServiceUnavailableException(
         "AI Product Advisor is unavailable.",
       );
     }
+    const checked = aiResponseSchema.safeParse(body);
+    if (!checked.success) this.invalidResponse();
+    const parsed = checked.data;
     if (
       parsed.requestId !== String(request.id) ||
       parsed.conversationId !== conversation.id
     ) {
-      throw new ApiException(
-        HttpStatus.BAD_GATEWAY,
-        "AI_RESPONSE_INVALID",
-        "AI Product Advisor returned an invalid response.",
-      );
+      this.invalidResponse();
     }
 
     const products = await this.hydrateProducts(
@@ -135,13 +187,20 @@ export class AiGatewayService {
       message: parsed.message,
       products,
       citations,
+      outfit: parsed.outfit,
       error: parsed.error,
     };
+    // A look is built around the current item, so it stays the context. After
+    // other answers the first (top) result becomes "this item".
+    const context =
+      parsed.outfit.length > 0 || products.length === 0
+        ? selectedProductSlugs
+        : products.map((product) => product.slug).reverse();
     await this.conversations.save(
       conversation,
       message,
       result.message,
-      products.map((product) => product.slug),
+      context,
     );
     return result;
   }
@@ -149,17 +208,31 @@ export class AiGatewayService {
   private async hydrateProducts(
     slugs: readonly string[],
   ): Promise<AiProductReference[]> {
-    const unique = [...new Set(slugs)].slice(0, 6);
-    const results = await Promise.all(
-      unique.map(async (slug) => {
-        try {
-          return (await this.tools.details(slug)).products[0] ?? null;
-        } catch {
-          return null;
-        }
-      }),
+    // All or nothing: dropping one item would leave the message describing a
+    // product the shopper cannot see.
+    try {
+      return await Promise.all(
+        slugs.map(async (slug) => {
+          const product = (await this.tools.details(slug)).products[0];
+          if (!product) throw new Error("missing product");
+          return product;
+        }),
+      );
+    } catch {
+      throw new ApiException(
+        HttpStatus.BAD_GATEWAY,
+        "AI_PRODUCT_STALE",
+        "AI Product Advisor referenced a product that is no longer available.",
+      );
+    }
+  }
+
+  private invalidResponse(): never {
+    throw new ApiException(
+      HttpStatus.BAD_GATEWAY,
+      "AI_RESPONSE_INVALID",
+      "AI Product Advisor returned an invalid response.",
     );
-    return results.filter((product) => product !== null);
   }
 
   private async hydrateCitations(
@@ -183,6 +256,13 @@ export class AiGatewayService {
         HttpStatus.BAD_GATEWAY,
         "AI_CITATION_STALE",
         "AI Product Advisor returned a stale citation.",
+      );
+    }
+    if (resolved.some((citation) => !isInternalPath(citation.canonicalPath))) {
+      throw new ApiException(
+        HttpStatus.BAD_GATEWAY,
+        "AI_CITATION_INVALID",
+        "AI Product Advisor returned an invalid citation.",
       );
     }
     return resolved.map((citation) => ({
@@ -233,6 +313,7 @@ export class AiGatewayService {
       message,
       products: [],
       citations: [],
+      outfit: [],
       error: { code, message },
     };
   }
