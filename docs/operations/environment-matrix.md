@@ -17,6 +17,18 @@ This document classifies configuration keys without copying secrets or runtime v
 - `NEXT_PUBLIC_INDEXABLE=false` for staging.
 - OAuth keys remain blank and UI paths remain explicit unavailable until callback and verification evidence exists.
 
+## AI advisor modes
+
+| Flags                                        | Behaviour                                                                                                                                                                          |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AI_ENABLED=false`                           | Advisor hard off.                                                                                                                                                                  |
+| `AI_ENABLED=true`, both provider flags false | Deterministic Vietnamese answers from tool evidence; zero provider calls.                                                                                                          |
+| One provider enabled                         | Model-written prose, validated against current tool evidence; bounded by `AI_LLM_TIMEOUT_SECONDS`, `AI_REQUEST_TIMEOUT_SECONDS` and, for pilots, the `AI_PROVIDER_BUDGET_*` meter. |
+
+Provider mode needs a named owner, budget, metering (`ai.provider.*` events carry token and
+duration fields) and a rollback owner before it is enabled. `AI_RAG_RETRIEVAL_PROFILE` is
+`deterministic-local` by default; `atlas-vector-v1` is not validated.
+
 ## Validation rule
 
 A deployment is not considered configured because a key is present. Record key presence, validation result, owner, environment, effective SHA and evidence link separately. Never record secret values. Any external prerequisite without evidence remains `NOT VALIDATED` in the release matrix.

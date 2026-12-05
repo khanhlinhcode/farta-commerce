@@ -201,6 +201,11 @@ pnpm --filter @farta/api seed:development
 See [development seed report](docs/phase-4/development-seed-report.md) for the media manifest and
 idempotency rules.
 
+Outfit suggestions need products in more than one slot. The seed adds trousers, a blazer, loafers
+and a tote only when the manifest also provides `outfitBottom`, `outfitOuterwear`, `outfitShoes` and
+`outfitAccessory` images that you have the right to use. Without them local pages show few or no
+multi-item looks.
+
 ## Quality gates
 
 ```bash
@@ -219,6 +224,11 @@ uv run ruff format --check .
 uv run ruff check .
 uv run pytest
 uv run python -m app.evaluation.agent_eval
+uv run python -m app.evaluation.knowledge_eval
+
+cd ../..
+pnpm --filter @farta/api rag:evaluate:local
+pnpm --filter @farta/api recommendations:evaluate
 ```
 
 The versioned Vietnamese Product Advisor evaluation contains 62 cases across search, detail,
@@ -236,6 +246,21 @@ E2E_STAFF_EMAIL=<development-staff-email> \
 E2E_STAFF_PASSWORD=<development-staff-password> \
 pnpm test:browser
 ```
+
+## Advisor and recommendations
+
+With no provider enabled the advisor still answers in Vietnamese from live catalog data: search,
+product details, availability, similar items and "complete the look" outfits with a budget,
+occasion or colour. It never infers body measurements or promises a fit, and refuses order, account
+and payment requests. The product page and home page show the same outfit suggestions.
+
+Similar items can be lifted by co-purchase counts: only fulfilled orders, only pairs bought by at
+least five different accounts, and no view or click tracking.
+
+Release docs: [release matrix](docs/release/current-release-matrix.md),
+[staging checklist](docs/operations/staging-readiness-checklist.md),
+[rollback](docs/operations/rollback-runbook.md),
+[question set](docs/ai/question-set-v1.md).
 
 ## Security and correctness invariants
 
