@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import type { AiAvailability, AiProductReference } from "@farta/types";
 
 import { ProductsService } from "../products/products.service";
@@ -11,7 +11,10 @@ import type {
 
 @Injectable()
 export class RecommendationsService {
-  constructor(private readonly products: ProductsService) {}
+  constructor(
+    @Inject(ProductsService)
+    private readonly products: ProductsService,
+  ) {}
 
   async getRecommendations(
     context: RecommendationContext,

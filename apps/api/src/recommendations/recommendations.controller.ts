@@ -1,8 +1,9 @@
-import { Controller, Get, Query } from "@nestjs/common";
+import { Controller, Get, Inject, Query } from "@nestjs/common";
 import { Type } from "class-transformer";
 import { IsIn, IsInt, IsOptional, IsString, Max, Min } from "class-validator";
 
-import { RecommendationsService } from "./recommendations.service";
+import { RecommendationsService as RecommendationsServiceToken } from "./recommendations.service";
+import type { RecommendationsService } from "./recommendations.service";
 import type { RecommendationMode } from "./recommendation.types";
 
 class RecommendationQueryDto {
@@ -18,7 +19,10 @@ class RecommendationQueryDto {
 
 @Controller("recommendations")
 export class RecommendationsController {
-  constructor(private readonly recommendations: RecommendationsService) {}
+  constructor(
+    @Inject(RecommendationsServiceToken)
+    private readonly recommendations: RecommendationsService,
+  ) {}
 
   @Get()
   get(@Query() query: RecommendationQueryDto) {
