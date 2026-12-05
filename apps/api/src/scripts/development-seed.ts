@@ -91,6 +91,7 @@ const products = [
       {
         sku: "DEV-FAR-TEE-BLK-S",
         color: "Đen",
+        normalizedColor: "black",
         colorCode: "#171717",
         size: "S",
         price: 399000,
@@ -101,6 +102,7 @@ const products = [
       {
         sku: "DEV-FAR-TEE-BLK-M",
         color: "Đen",
+        normalizedColor: "black",
         colorCode: "#171717",
         size: "M",
         price: 399000,
@@ -111,6 +113,7 @@ const products = [
       {
         sku: "DEV-FAR-TEE-BLK-L",
         color: "Đen",
+        normalizedColor: "black",
         colorCode: "#171717",
         size: "L",
         price: 399000,
@@ -121,6 +124,7 @@ const products = [
       {
         sku: "DEV-FAR-TEE-CRM-S",
         color: "Kem",
+        normalizedColor: "cream",
         colorCode: "#E8E0D1",
         size: "S",
         price: 399000,
@@ -131,6 +135,7 @@ const products = [
       {
         sku: "DEV-FAR-TEE-CRM-M",
         color: "Kem",
+        normalizedColor: "cream",
         colorCode: "#E8E0D1",
         size: "M",
         price: 399000,
@@ -141,6 +146,7 @@ const products = [
       {
         sku: "DEV-FAR-TEE-CRM-L",
         color: "Kem",
+        normalizedColor: "cream",
         colorCode: "#E8E0D1",
         size: "L",
         price: 399000,
@@ -164,6 +170,7 @@ const products = [
       {
         sku: "DEV-FAR-DRS-CRM-S",
         color: "Kem",
+        normalizedColor: "cream",
         colorCode: "#E8E0D1",
         size: "S",
         price: 1299000,
@@ -174,6 +181,7 @@ const products = [
       {
         sku: "DEV-FAR-DRS-CRM-M",
         color: "Kem",
+        normalizedColor: "cream",
         colorCode: "#E8E0D1",
         size: "M",
         price: 1299000,
@@ -184,6 +192,7 @@ const products = [
       {
         sku: "DEV-FAR-DRS-CRM-L",
         color: "Kem",
+        normalizedColor: "cream",
         colorCode: "#E8E0D1",
         size: "L",
         price: 1299000,
@@ -413,6 +422,7 @@ export async function runSampleCatalogSeed(
       const variantExpected = {
         sku: variant.sku,
         color: variant.color,
+        normalizedColor: variant.normalizedColor,
         colorCode: variant.colorCode,
         size: variant.size,
         price: variant.price,

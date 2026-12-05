@@ -23,6 +23,7 @@ import { HealthModule } from "./health/health.module";
 import { DatabaseModule } from "./infrastructure/database.module";
 import { RedisModule } from "./infrastructure/redis.module";
 import { RagModule } from "./rag/rag.module";
+import { RecommendationsModule } from "./recommendations/recommendations.module";
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { RagModule } from "./rag/rag.module";
     VariantsModule,
     InventoryModule,
     RagModule,
+    RecommendationsModule,
     HealthModule,
   ],
 })

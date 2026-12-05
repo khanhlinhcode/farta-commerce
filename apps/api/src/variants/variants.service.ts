@@ -9,7 +9,10 @@ import {
   objectId,
 } from "../catalog/catalog.utils";
 import { ApiException } from "../common/api-exception";
-import { normalizeCatalogColor } from "../catalog/catalog-attributes";
+import {
+  normalizeCatalogColor,
+  type CatalogNormalizedColor,
+} from "../catalog/catalog-attributes";
 import {
   Inventory,
   type InventoryDocument,
@@ -64,7 +67,7 @@ export class VariantsService {
               productId: productObjectId,
               sku: normalizeSku(input.sku),
               color: input.color.trim(),
-              normalizedColor: input.normalizedColor,
+              normalizedColor: input.normalizedColor as CatalogNormalizedColor,
               colorCode: input.colorCode ?? null,
               size: input.size.trim(),
               price: input.price,
@@ -169,7 +172,7 @@ export class VariantsService {
       }
     }
     if (input.normalizedColor !== undefined)
-      variant.normalizedColor = input.normalizedColor;
+      variant.normalizedColor = input.normalizedColor as CatalogNormalizedColor;
     if (input.colorCode !== undefined) variant.colorCode = input.colorCode;
     if (input.size !== undefined) variant.size = input.size.trim();
     if (input.price !== undefined) variant.price = input.price;
