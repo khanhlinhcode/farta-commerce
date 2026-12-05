@@ -132,8 +132,10 @@ export class SePayPaymentProvider extends PaymentProvider {
     };
   }
 
-  expectedBankName(): string {
-    return this.bankName;
+  /** SePay sends its gateway short name; casing and spacing vary. */
+  isExpectedBank(gateway: string): boolean {
+    const key = (value: string) => value.replace(/\s+/g, "").toLowerCase();
+    return key(gateway) === key(this.bankName);
   }
 
   expectedAccountNumber(): string {

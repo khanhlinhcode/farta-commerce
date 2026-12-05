@@ -218,14 +218,27 @@ export class MediaService {
         existing.width !== input.width ||
         existing.height !== input.height ||
         existing.bytes !== input.bytes ||
-        !existing.rights ||
-        existing.rights.sourceUrl !== input.rights.sourceUrl ||
-        existing.rights.provider !== input.rights.provider ||
-        existing.rights.license !== input.rights.license
+        (existing.rights &&
+          (existing.rights.sourceUrl !== input.rights.sourceUrl ||
+            existing.rights.provider !== input.rights.provider ||
+            existing.rights.license !== input.rights.license))
       ) {
         throw new Error(
           `Staging sample media collision for ${input.publicId}; refusing to overwrite it.`,
         );
+      }
+      if (!existing.rights) {
+        // Seeded before rights existed: record them once, never replace them.
+        existing.rights = input.rights;
+        await existing.save();
+        await this.audit.record({
+          action: "media.staging-sample.rights",
+          resourceType: "MediaAsset",
+          resourceId: existing.id,
+          actorId: actor.userId,
+          requestId: actor.requestId,
+          after: { publicId: existing.publicId, license: input.rights.license },
+        });
       }
       return this.response(existing);
     }

@@ -76,7 +76,13 @@ export class MediaAsset {
   @Prop({ type: String, default: null, maxlength: 500 })
   altText!: string | null;
 
-  @Prop({ required: true, type: MediaRightsSchema })
+  // Assets registered before rights were recorded must stay saveable (archive).
+  @Prop({
+    type: MediaRightsSchema,
+    required: function (this: { isNew: boolean }) {
+      return this.isNew;
+    },
+  })
   rights!: MediaRights;
 
   @Prop({ required: true, type: mongoose.Schema.Types.ObjectId })

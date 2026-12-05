@@ -80,12 +80,20 @@ export class InventoryService {
       reason: reason.trim(),
       operation: "ADJUSTMENT",
     });
+    // Rows written before fingerprints existed are compared field by field.
+    const isReplay = (row: InventoryTransactionDocument) =>
+      row.requestFingerprint
+        ? row.requestFingerprint === requestFingerprint
+        : row.variantId.toString() === id.toString() &&
+          row.quantityDelta === quantityDelta &&
+          row.reason === reason.trim() &&
+          row.actorId?.toString() === actor.userId;
     const previous = await this.transactions.findOne({
       type: "ADJUSTMENT",
       idempotencyKey,
     });
     if (previous) {
-      if (previous.requestFingerprint !== requestFingerprint) {
+      if (!isReplay(previous)) {
         throw new ApiException(
           HttpStatus.CONFLICT,
           "IDEMPOTENCY_KEY_REUSED",
@@ -175,7 +183,7 @@ export class InventoryService {
           type: "ADJUSTMENT",
           idempotencyKey,
         });
-        if (!previous || previous.requestFingerprint !== requestFingerprint) {
+        if (!previous || !isReplay(previous)) {
           throw new ApiException(
             HttpStatus.CONFLICT,
             "IDEMPOTENCY_KEY_REUSED",

@@ -38,6 +38,16 @@ function signed(provider: SePayPaymentProvider, body = payload) {
 }
 
 describe("SePayPaymentProvider", () => {
+  it("matches the configured bank ignoring case and spacing only", () => {
+    const provider = new SePayPaymentProvider(
+      config({ SEPAY_ENABLED: true, SEPAY_BANK_NAME: "MB Bank" }),
+    );
+    expect(provider.isExpectedBank("MBBank")).toBe(true);
+    expect(provider.isExpectedBank("mbbank")).toBe(true);
+    expect(provider.isExpectedBank("Vietcombank")).toBe(false);
+    expect(provider.isExpectedBank("")).toBe(false);
+  });
+
   it("rejects malformed timestamps before attempting HMAC verification", () => {
     const provider = new SePayPaymentProvider(
       config({
