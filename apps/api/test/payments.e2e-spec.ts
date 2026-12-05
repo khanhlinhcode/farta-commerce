@@ -334,25 +334,34 @@ describe("Phase 4C SePay payment and webhook integrity", () => {
       .countDocuments({});
     await sendWebhook(webhookPayload("FARUNKNOWN", 329000), {
       signature: `sha256=${"0".repeat(64)}`,
-    }).expect(401, {
-      statusCode: 401,
-      code: "SEPAY_WEBHOOK_UNAUTHORIZED",
-      message: "Webhook authentication failed.",
-    });
+    })
+      .expect(401)
+      .expect(({ body }) => {
+        expect(body.error).toMatchObject({
+          code: "SEPAY_WEBHOOK_UNAUTHORIZED",
+          message: "Webhook authentication failed.",
+        });
+      });
     await sendWebhook(webhookPayload("FARUNKNOWN", 329000), {
       timestamp: 123,
-    }).expect(401, {
-      statusCode: 401,
-      code: "SEPAY_WEBHOOK_UNAUTHORIZED",
-      message: "Webhook authentication failed.",
-    });
+    })
+      .expect(401)
+      .expect(({ body }) => {
+        expect(body.error).toMatchObject({
+          code: "SEPAY_WEBHOOK_UNAUTHORIZED",
+          message: "Webhook authentication failed.",
+        });
+      });
     await sendWebhook(webhookPayload("FARUNKNOWN", 329000), {
       timestamp: Math.floor(Date.now() / 1000) - 301,
-    }).expect(401, {
-      statusCode: 401,
-      code: "SEPAY_WEBHOOK_EXPIRED",
-      message: "Webhook authentication failed.",
-    });
+    })
+      .expect(401)
+      .expect(({ body }) => {
+        expect(body.error).toMatchObject({
+          code: "SEPAY_WEBHOOK_EXPIRED",
+          message: "Webhook authentication failed.",
+        });
+      });
     expect(
       await mongo.db?.collection("payment_webhook_events").countDocuments({}),
     ).toBe(before);

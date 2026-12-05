@@ -67,7 +67,7 @@ export class CartService {
 
   async get(request: Request, response: Response) {
     const owner = this.owner(request, response, true);
-    const cart = await this.findOrCreate(owner);
+    const cart = await this.findOrCreate(owner, undefined, response);
     return this.readModel(cart);
   }
 
@@ -80,7 +80,7 @@ export class CartService {
     this.assertQuantity(quantity);
     await this.assertSellable(variantId, quantity);
     const owner = this.owner(request, response, true);
-    const cart = await this.mutate(owner, async (document) => {
+    const cart = await this.mutate(owner, response, async (document) => {
       const existing = document.items.find(
         (item) => item.variantId.toString() === variantId,
       );
@@ -108,7 +108,7 @@ export class CartService {
   ) {
     this.assertQuantity(quantity);
     const owner = this.owner(request, response, false);
-    const cart = await this.mutate(owner, async (document) => {
+    const cart = await this.mutate(owner, response, async (document) => {
       const item = document.items.find(({ _id }) => _id.toString() === itemId);
       if (!item) this.itemNotFound();
       await this.assertSellable(item.variantId.toString(), quantity);
@@ -120,7 +120,7 @@ export class CartService {
 
   async remove(request: Request, response: Response, itemId: string) {
     const owner = this.owner(request, response, false);
-    const cart = await this.mutate(owner, (document) => {
+    const cart = await this.mutate(owner, response, (document) => {
       const index = document.items.findIndex(
         ({ _id }) => _id.toString() === itemId,
       );
@@ -132,7 +132,7 @@ export class CartService {
 
   async clear(request: Request, response: Response) {
     const owner = this.owner(request, response, true);
-    const cart = await this.mutate(owner, (document) => {
+    const cart = await this.mutate(owner, response, (document) => {
       document.items.splice(0, document.items.length);
     });
     return this.readModel(cart);
@@ -162,12 +162,16 @@ export class CartService {
           .findOne({
             ownerType: "GUEST",
             guestCredentialDigest: guestDigest,
-            status: "ACTIVE",
+            // MERGED stays findable so a replayed merge returns the same cart.
+            status: { $in: ["ACTIVE", "MERGED"] },
             expiresAt: { $gt: new Date() },
           })
           .select("+guestCredentialDigest")
           .session(session);
-        if (!source) this.cartNotFound();
+        if (!source) {
+          this.credentials.clear(response);
+          this.cartNotFound();
+        }
         if (source.status === "MERGED") {
           targetId = source.mergedIntoCartId ?? undefined;
           return;
@@ -236,13 +240,14 @@ export class CartService {
 
   private async mutate(
     owner: CartOwner,
+    response: Response,
     mutation: (cart: CartDocument) => void | Promise<void>,
   ): Promise<CartDocument> {
     const session = await this.connection.startSession();
     try {
       let result: CartDocument | undefined;
       await session.withTransaction(async () => {
-        const cart = await this.findOrCreate(owner, session);
+        const cart = await this.findOrCreate(owner, session, response);
         await mutation(cart);
         cart.expiresAt = this.expiresAt(owner.type);
         await cart.save({ session });
@@ -258,6 +263,7 @@ export class CartService {
   private async findOrCreate(
     owner: CartOwner,
     session?: ClientSession,
+    response?: Response,
   ): Promise<CartDocument> {
     const filter = this.ownerFilter(owner);
     const existing = await this.carts
@@ -266,15 +272,27 @@ export class CartService {
       .session(session ?? null)
       .exec();
     if (existing) return existing;
-    const stale = await this.carts
-      .findOne({
-        ...this.ownerFilterWithoutExpiry(owner),
-        expiresAt: { $lte: new Date() },
-      })
-      .select("_id")
-      .session(session ?? null)
-      .exec();
-    if (stale) this.cartNotFound();
+    const stale = {
+      ...this.ownerFilterWithoutExpiry(owner),
+      expiresAt: { $lte: new Date() },
+    };
+    if (owner.type === "CUSTOMER") {
+      // Retire it, never revive it: the account then gets a new empty cart.
+      await this.carts.updateMany(
+        stale,
+        { $set: { status: "EXPIRED" } },
+        session ? { session } : {},
+      );
+    } else if (
+      await this.carts
+        .exists(stale)
+        .session(session ?? null)
+        .exec()
+    ) {
+      // Drop the old credential so the next request starts a clean cart.
+      if (response) this.credentials.clear(response);
+      this.cartNotFound();
+    }
     const cart = await this.carts
       .findOneAndUpdate(
         filter,

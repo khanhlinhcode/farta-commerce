@@ -16,6 +16,17 @@ import { InventoryService } from "../src/inventory/inventory.service";
 const adminOrigin = "http://localhost:5173";
 const redisUrl = "redis://localhost:6379/14";
 
+const ownedRights = (sourceUrl: string) => ({
+  sourceUrl,
+  provider: "OWNED",
+  creator: "FARTA catalog team",
+  license: "FARTA-owned internal asset",
+  attributionUrl: sourceUrl,
+  hotlinkAllowed: false,
+  downloadAllowed: false,
+  reviewer: "catalog-rights-review",
+});
+
 describe("Phase 2 catalog and inventory", () => {
   let app: INestApplication;
   let mongo: Connection;
@@ -282,6 +293,7 @@ describe("Phase 2 catalog and inventory", () => {
       .send({
         sku: "far-tee-blk-m",
         color: "Black",
+        normalizedColor: "black",
         colorCode: "#111111",
         size: "M",
         price: 299000,
@@ -327,6 +339,7 @@ describe("Phase 2 catalog and inventory", () => {
       .send({
         sku: "far-tee-blk-l",
         color: "Black",
+        normalizedColor: "black",
         colorCode: "#111111",
         size: "L",
         price: 299000,
@@ -368,6 +381,15 @@ describe("Phase 2 catalog and inventory", () => {
       .send({ quantityDelta: 1, reason: "Collision source" })
       .expect(200);
     expect(replay.body.onHand).toBe(2);
+
+    // Restore the single unit the concurrency proof below depends on.
+    await admin
+      .patch(`/api/v1/admin/inventory/${variantId}/adjustments`)
+      .set("origin", adminOrigin)
+      .set("x-csrf-token", csrfToken)
+      .set("idempotency-key", "catalog-collision-restore-001")
+      .send({ quantityDelta: -1, reason: "Restore last unit" })
+      .expect(200);
   });
 
   it("allows exactly one of 100 concurrent reservations for the last unit", async () => {
@@ -446,6 +468,7 @@ describe("Phase 2 catalog and inventory", () => {
       signature,
       originalFilename: "../campaign.jpg",
       altText: "FARTA campaign",
+      rights: ownedRights("https://assets.example.invalid/jpg"),
     };
 
     await admin
@@ -492,6 +515,7 @@ describe("Phase 2 catalog and inventory", () => {
       signature: videoSignature,
       originalFilename: "campaign-film.mp4",
       altText: "FARTA campaign film",
+      rights: ownedRights("https://assets.example.invalid/mp4"),
     };
     await admin
       .post("/api/v1/admin/media/finalize")

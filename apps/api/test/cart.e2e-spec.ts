@@ -352,6 +352,11 @@ describe("Phase 4A authoritative cart", () => {
   it("rejects expired carts for reads and mutations without refreshing expiry", async () => {
     const guest = request.agent(app.getHttpServer());
     const created = await guest.get("/api/v1/cart").expect(200);
+    const oldCookie = ([] as string[])
+      .concat(created.headers["set-cookie"] ?? [])
+      .find((value) => value.startsWith("farta_guest_cart="))
+      ?.split(";", 1)[0];
+    expect(oldCookie).toBeTruthy();
     const expiredAt = new Date(Date.now() - 1000);
     await mongo.db
       ?.collection("carts")
@@ -361,8 +366,10 @@ describe("Phase 4A authoritative cart", () => {
       );
 
     await guest.get("/api/v1/cart").expect(404);
-    await guest
+    // Replaying the old credential never revives or replaces the cart.
+    await request(app.getHttpServer())
       .post("/api/v1/cart/items")
+      .set("Cookie", oldCookie ?? "")
       .set("origin", origin)
       .send({ variantId, quantity: 1 })
       .expect(404);
@@ -372,5 +379,39 @@ describe("Phase 4A authoritative cart", () => {
       .findOne({ _id: new Types.ObjectId(created.body.id as string) });
     expect(expired?.status).toBe("ACTIVE");
     expect(expired?.expiresAt.getTime()).toBe(expiredAt.getTime());
+  });
+
+  it("replaces an expired customer cart and releases an expired guest credential", async () => {
+    const customer = await register("cart-expiry@example.test");
+    const first = await customer.agent
+      .post("/api/v1/cart/items")
+      .set("origin", origin)
+      .set("x-csrf-token", customer.csrfToken)
+      .send({ variantId, quantity: 1 })
+      .expect(201);
+    const expire = (id: string) =>
+      mongo.db
+        ?.collection("carts")
+        .updateOne(
+          { _id: new Types.ObjectId(id) },
+          { $set: { expiresAt: new Date(Date.now() - 1000) } },
+        );
+    await expire(first.body.id as string);
+
+    const fresh = await customer.agent.get("/api/v1/cart").expect(200);
+    expect(fresh.body.id).not.toBe(first.body.id);
+    expect(fresh.body.itemCount).toBe(0);
+    const old = await mongo.db
+      ?.collection("carts")
+      .findOne({ _id: new Types.ObjectId(first.body.id as string) });
+    expect(old?.status).toBe("EXPIRED");
+
+    const guest = request.agent(app.getHttpServer());
+    const created = await guest.get("/api/v1/cart").expect(200);
+    await expire(created.body.id as string);
+    await guest.get("/api/v1/cart").expect(404);
+    const renewed = await guest.get("/api/v1/cart").expect(200);
+    expect(renewed.body.id).not.toBe(created.body.id);
+    expect(renewed.body.itemCount).toBe(0);
   });
 });

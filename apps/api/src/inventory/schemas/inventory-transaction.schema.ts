@@ -47,8 +47,18 @@ export class InventoryTransaction {
   @Prop({ required: true, type: String, maxlength: 160 })
   idempotencyKey!: string;
 
-  @Prop({ required: true, type: String, length: 64, default: "" })
-  requestFingerprint!: string;
+  // Only admin adjustments compare payloads on replay. Reservation, release and
+  // sale keys are derived by the server from the order, so they carry none.
+  @Prop({
+    type: String,
+    default: null,
+    minlength: 64,
+    maxlength: 64,
+    required: function (this: { type: string }) {
+      return this.type === "ADJUSTMENT";
+    },
+  })
+  requestFingerprint!: string | null;
 
   @Prop({ required: true, type: Number, min: 0 })
   onHandAfter!: number;
