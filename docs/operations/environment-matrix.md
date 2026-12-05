@@ -2,12 +2,12 @@
 
 This document classifies configuration keys without copying secrets or runtime values. Effective deployed values must be verified in the deployment secret manager; this repository contains templates only.
 
-| Class | Keys / pattern | Local default | Rule |
-|---|---|---|---|
-| Public build-time | `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_INDEXABLE`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`, `VITE_API_BASE_URL`, `VITE_APP_ENV` | localhost / false / blank | May reach browser bundles; never place credentials here. |
-| Private runtime | `APP_ENV`, `PORT`, origins, `TRUST_PROXY_HOPS`, `MONGODB_URI`, `REDIS_URL`, cart/checkout/payment limits and TTLs | development/local endpoints | Inject through runtime configuration; production must use managed services and explicit validation. |
-| Secret | `JWT_*_SECRET`, `CSRF_SECRET`, `CART_CREDENTIAL_SECRET`, `ORDER_LOOKUP_SECRET`, `AI_*_SECRET`, `SEPAY_WEBHOOK_SECRET`, OAuth private keys, Cloudinary API secret | placeholders or blank | Generate independently; keep in ignored local env or a secret manager; never commit or expose to clients. |
-| Provider / external prerequisite | `SEPAY_*`, `GOOGLE_*`, `APPLE_*`, Cloudinary credentials, AI provider keys/models, alerting, backup and deployment controls | disabled/blank | Code may be staging-ready, but activation requires real provider evidence and explicit owner approval. |
+| Class                            | Keys / pattern                                                                                                                                                   | Local default               | Rule                                                                                                      |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Public build-time                | `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_INDEXABLE`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`, `VITE_API_BASE_URL`, `VITE_APP_ENV`                                        | localhost / false / blank   | May reach browser bundles; never place credentials here.                                                  |
+| Private runtime                  | `APP_ENV`, `PORT`, origins, `TRUST_PROXY_HOPS`, `MONGODB_URI`, `REDIS_URL`, cart/checkout/payment limits and TTLs                                                | development/local endpoints | Inject through runtime configuration; production must use managed services and explicit validation.       |
+| Secret                           | `JWT_*_SECRET`, `CSRF_SECRET`, `CART_CREDENTIAL_SECRET`, `ORDER_LOOKUP_SECRET`, `AI_*_SECRET`, `SEPAY_WEBHOOK_SECRET`, OAuth private keys, Cloudinary API secret | placeholders or blank       | Generate independently; keep in ignored local env or a secret manager; never commit or expose to clients. |
+| Provider / external prerequisite | `SEPAY_*`, `GOOGLE_*`, `APPLE_*`, Cloudinary credentials, AI provider keys/models, alerting, backup and deployment controls                                      | disabled/blank              | Code may be staging-ready, but activation requires real provider evidence and explicit owner approval.    |
 
 ## Fail-closed defaults
 

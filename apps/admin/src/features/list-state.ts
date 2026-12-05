@@ -1,7 +1,10 @@
 const CATALOG_STATUSES = ["DRAFT", "ACTIVE", "INACTIVE", "ARCHIVED"] as const;
 type CatalogStatus = (typeof CATALOG_STATUSES)[number];
 
-function enumValue<T extends string>(value: string | null, values: readonly T[]): T | "" {
+function enumValue<T extends string>(
+  value: string | null,
+  values: readonly T[],
+): T | "" {
   return value && values.includes(value as T) ? (value as T) : "";
 }
 
@@ -12,7 +15,9 @@ export type AdminListState = {
   category: string;
 };
 
-export function parseAdminListState(parameters: URLSearchParams): AdminListState {
+export function parseAdminListState(
+  parameters: URLSearchParams,
+): AdminListState {
   const pageValue = Number(parameters.get("page") ?? "1");
   return {
     page: Number.isSafeInteger(pageValue) && pageValue >= 1 ? pageValue : 1,
@@ -22,7 +27,9 @@ export function parseAdminListState(parameters: URLSearchParams): AdminListState
   };
 }
 
-export function parseMediaFilter(value: string | null): "all" | "image" | "video" {
+export function parseMediaFilter(
+  value: string | null,
+): "all" | "image" | "video" {
   return value === "image" || value === "video" ? value : "all";
 }
 

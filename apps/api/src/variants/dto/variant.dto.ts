@@ -19,9 +19,7 @@ import {
   VARIANT_STATUSES,
   type VariantStatus,
 } from "../../catalog/catalog.constants";
-import {
-  IsNormalizedCatalogColor,
-} from "../../catalog/catalog-attributes";
+import { IsNormalizedCatalogColor } from "../../catalog/catalog-attributes";
 
 export class CreateVariantDto {
   @IsString()

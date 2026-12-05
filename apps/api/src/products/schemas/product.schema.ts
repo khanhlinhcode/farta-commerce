@@ -48,13 +48,43 @@ export class Product {
   @Prop({ type: String, default: null, maxlength: 10_000 })
   description!: string | null;
 
-  @Prop({ type: String, default: null, enum: ["casual", "work", "formal", "party", "travel", "active"] })
+  @Prop({
+    type: String,
+    default: null,
+    enum: ["casual", "work", "formal", "party", "travel", "active"],
+  })
   occasion!: CatalogOccasion | null;
 
-  @Prop({ type: String, default: null, enum: ["cotton", "linen", "silk", "wool", "polyester", "denim", "leather", "viscose", "modal"] })
+  @Prop({
+    type: String,
+    default: null,
+    enum: [
+      "cotton",
+      "linen",
+      "silk",
+      "wool",
+      "polyester",
+      "denim",
+      "leather",
+      "viscose",
+      "modal",
+    ],
+  })
   material!: CatalogMaterial | null;
 
-  @Prop({ type: String, default: null, enum: ["regular", "relaxed", "slim", "oversized", "straight", "a-line", "bodycon"] })
+  @Prop({
+    type: String,
+    default: null,
+    enum: [
+      "regular",
+      "relaxed",
+      "slim",
+      "oversized",
+      "straight",
+      "a-line",
+      "bodycon",
+    ],
+  })
   cutStyle!: CatalogCutStyle | null;
 
   @Prop({ required: true, type: [mongoose.Schema.Types.ObjectId], default: [] })

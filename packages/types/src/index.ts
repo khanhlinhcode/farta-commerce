@@ -118,17 +118,10 @@ export type AiRecommendationReasonCode =
   | "AVAILABLE";
 
 export type AiRecommendationEvidenceCode =
-  | "PUBLIC_ACTIVE_PRODUCT"
-  | "SEMANTIC_AVAILABILITY"
-  | "COMPATIBILITY_METADATA";
+  "PUBLIC_ACTIVE_PRODUCT" | "SEMANTIC_AVAILABILITY" | "COMPATIBILITY_METADATA";
 
 export type OutfitSlot =
-  | "TOP"
-  | "BOTTOM"
-  | "DRESS"
-  | "OUTERWEAR"
-  | "SHOES"
-  | "ACCESSORY";
+  "TOP" | "BOTTOM" | "DRESS" | "OUTERWEAR" | "SHOES" | "ACCESSORY";
 
 export type CompleteLookContext = {
   anchorProductSlug?: string;

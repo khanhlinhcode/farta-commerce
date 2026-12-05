@@ -55,39 +55,45 @@ export type CatalogCutStyle = (typeof CATALOG_CUT_STYLES)[number];
 
 const COLOR_ALIASES: Readonly<Record<string, CatalogNormalizedColor>> = {
   black: "black",
-  "đen": "black",
+  đen: "black",
   white: "white",
-  "trắng": "white",
+  trắng: "white",
   cream: "cream",
   kem: "cream",
   beige: "beige",
-  "be": "beige",
+  be: "beige",
   gray: "gray",
   grey: "gray",
-  "xám": "gray",
+  xám: "gray",
   navy: "navy",
   "xanh navy": "navy",
   "xanh dương": "blue",
   blue: "blue",
-  "xanh": "blue",
+  xanh: "blue",
   green: "green",
   "xanh lá": "green",
   brown: "brown",
-  "nâu": "brown",
+  nâu: "brown",
   red: "red",
-  "đỏ": "red",
+  đỏ: "red",
   pink: "pink",
-  "hồng": "pink",
+  hồng: "pink",
   yellow: "yellow",
-  "vàng": "yellow",
+  vàng: "yellow",
   orange: "orange",
-  "cam": "orange",
+  cam: "orange",
   purple: "purple",
-  "tím": "purple",
+  tím: "purple",
 };
 
-export function normalizeCatalogColor(value: string): CatalogNormalizedColor | null {
-  const normalized = value.normalize("NFKC").toLocaleLowerCase("vi").trim().replace(/\s+/g, " ");
+export function normalizeCatalogColor(
+  value: string,
+): CatalogNormalizedColor | null {
+  const normalized = value
+    .normalize("NFKC")
+    .toLocaleLowerCase("vi")
+    .trim()
+    .replace(/\s+/g, " ");
   return COLOR_ALIASES[normalized] ?? null;
 }
 
@@ -100,7 +106,11 @@ export function IsCatalogEnum(values: readonly string[]): PropertyDecorator {
       constraints: [values],
       validator: {
         validate(value: unknown) {
-          return value === undefined || value === null || values.includes(String(value));
+          return (
+            value === undefined ||
+            value === null ||
+            values.includes(String(value))
+          );
         },
         defaultMessage() {
           return `Value must be one of: ${values.join(", ")}.`;
@@ -118,7 +128,11 @@ export function IsNormalizedCatalogColor(): PropertyDecorator {
       propertyName: propertyKey.toString(),
       validator: {
         validate(value: unknown) {
-          return value === undefined || value === null || CATALOG_NORMALIZED_COLORS.includes(value as CatalogNormalizedColor);
+          return (
+            value === undefined ||
+            value === null ||
+            CATALOG_NORMALIZED_COLORS.includes(value as CatalogNormalizedColor)
+          );
         },
         defaultMessage() {
           return `Normalized color must be one of: ${CATALOG_NORMALIZED_COLORS.join(", ")}.`;
@@ -142,7 +156,12 @@ export type GovernedMediaRightsRecord = {
 export function isGovernedMediaRightsRecord(
   record: GovernedMediaRightsRecord,
 ): boolean {
-  if (!record.creator.trim() || !record.license.trim() || !record.reviewer.trim()) return false;
+  if (
+    !record.creator.trim() ||
+    !record.license.trim() ||
+    !record.reviewer.trim()
+  )
+    return false;
   let source: URL;
   let attribution: URL;
   try {
@@ -151,11 +170,14 @@ export function isGovernedMediaRightsRecord(
   } catch {
     return false;
   }
-  if (source.protocol !== "https:" || attribution.protocol !== "https:") return false;
+  if (source.protocol !== "https:" || attribution.protocol !== "https:")
+    return false;
   if (record.provider === "UNSPLASH") {
-    return source.hostname === "images.unsplash.com" &&
+    return (
+      source.hostname === "images.unsplash.com" &&
       attribution.hostname === "unsplash.com" &&
-      record.license === "Unsplash License";
+      record.license === "Unsplash License"
+    );
   }
   return record.provider === "OWNED" && attribution.href === source.href;
 }
@@ -165,5 +187,7 @@ export function isOutfitComposable(attributes: {
   material?: CatalogMaterial | null;
   cutStyle?: CatalogCutStyle | null;
 }): boolean {
-  return Boolean(attributes.occasion && attributes.material && attributes.cutStyle);
+  return Boolean(
+    attributes.occasion && attributes.material && attributes.cutStyle,
+  );
 }

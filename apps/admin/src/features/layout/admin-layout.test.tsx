@@ -15,19 +15,33 @@ const user = {
 
 describe("AdminLayout responsive navigation", () => {
   afterEach(() => cleanup());
-  it.each([320, 375])("exposes every route and visible focus affordance at %ipx", (width) => {
-    Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
-    const client = new QueryClient();
-    render(
-      <QueryClientProvider client={client}>
-        <MemoryRouter>
-          <AdminLayout user={user}><p>Content</p></AdminLayout>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-    const navigation = screen.getByRole("navigation", { name: "Quản trị chính" });
-    const links = navigation.querySelectorAll("a");
-    expect(links).toHaveLength(6);
-    expect(getComputedStyle(document.documentElement).getPropertyValue("--farta-color-accent")).toBeDefined();
-  });
+  it.each([320, 375])(
+    "exposes every route and visible focus affordance at %ipx",
+    (width) => {
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        value: width,
+      });
+      const client = new QueryClient();
+      render(
+        <QueryClientProvider client={client}>
+          <MemoryRouter>
+            <AdminLayout user={user}>
+              <p>Content</p>
+            </AdminLayout>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      const navigation = screen.getByRole("navigation", {
+        name: "Quản trị chính",
+      });
+      const links = navigation.querySelectorAll("a");
+      expect(links).toHaveLength(6);
+      expect(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          "--farta-color-accent",
+        ),
+      ).toBeDefined();
+    },
+  );
 });

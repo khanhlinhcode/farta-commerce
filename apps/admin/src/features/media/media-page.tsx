@@ -195,7 +195,10 @@ export function MediaPage() {
         <select
           id="media-library-filter"
           onChange={(event) => {
-            update("resourceType", event.target.value === "all" ? "" : event.target.value);
+            update(
+              "resourceType",
+              event.target.value === "all" ? "" : event.target.value,
+            );
           }}
           value={filter}
         >

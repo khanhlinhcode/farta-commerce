@@ -46,9 +46,15 @@ export class CreateProductDto {
   slug?: string;
   @IsOptional() @IsString() @MaxLength(500) shortDescription?: string | null;
   @IsOptional() @IsString() @MaxLength(10_000) description?: string | null;
-  @IsOptional() @IsCatalogEnum(CATALOG_OCCASIONS) occasion?: CatalogOccasion | null;
-  @IsOptional() @IsCatalogEnum(CATALOG_MATERIALS) material?: CatalogMaterial | null;
-  @IsOptional() @IsCatalogEnum(CATALOG_CUT_STYLES) cutStyle?: CatalogCutStyle | null;
+  @IsOptional()
+  @IsCatalogEnum(CATALOG_OCCASIONS)
+  occasion?: CatalogOccasion | null;
+  @IsOptional()
+  @IsCatalogEnum(CATALOG_MATERIALS)
+  material?: CatalogMaterial | null;
+  @IsOptional()
+  @IsCatalogEnum(CATALOG_CUT_STYLES)
+  cutStyle?: CatalogCutStyle | null;
   @IsArray()
   @ArrayUnique()
   @ArrayMaxSize(10)
@@ -84,9 +90,15 @@ export class UpdateProductDto {
   slug?: string;
   @IsOptional() @IsString() @MaxLength(500) shortDescription?: string | null;
   @IsOptional() @IsString() @MaxLength(10_000) description?: string | null;
-  @IsOptional() @IsCatalogEnum(CATALOG_OCCASIONS) occasion?: CatalogOccasion | null;
-  @IsOptional() @IsCatalogEnum(CATALOG_MATERIALS) material?: CatalogMaterial | null;
-  @IsOptional() @IsCatalogEnum(CATALOG_CUT_STYLES) cutStyle?: CatalogCutStyle | null;
+  @IsOptional()
+  @IsCatalogEnum(CATALOG_OCCASIONS)
+  occasion?: CatalogOccasion | null;
+  @IsOptional()
+  @IsCatalogEnum(CATALOG_MATERIALS)
+  material?: CatalogMaterial | null;
+  @IsOptional()
+  @IsCatalogEnum(CATALOG_CUT_STYLES)
+  cutStyle?: CatalogCutStyle | null;
   @IsOptional()
   @IsArray()
   @ArrayUnique()

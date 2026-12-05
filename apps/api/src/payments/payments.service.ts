@@ -120,7 +120,9 @@ export class PaymentsService {
             .digest("hex"),
           providerTransactionId: null,
           providerTransactionIds: [],
-          providerReference: online ? order.orderCode.replaceAll("-", "") : null,
+          providerReference: online
+            ? order.orderCode.replaceAll("-", "")
+            : null,
           providerPayloadSafeSummary: null,
           codAmount: method === "COD" ? order.total : 0,
           codCollectedAt: null,

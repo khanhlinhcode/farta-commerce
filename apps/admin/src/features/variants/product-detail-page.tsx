@@ -24,9 +24,7 @@ import {
   type VariantInput,
 } from "./variant-schema";
 
-export function toProductFormValues(
-  product: Product,
-): ProductFormInput | null {
+export function toProductFormValues(product: Product): ProductFormInput | null {
   const parsed = productSchema.safeParse({
     name: product.name,
     categoryIds: product.categoryIds,
