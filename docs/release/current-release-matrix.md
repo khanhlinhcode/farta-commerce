@@ -1,47 +1,53 @@
 # FARTA Current Release Matrix
 
-**Snapshot:** 2026-12-05 17:00 local
-**Repository SHA:** `a1ebaa4197a244b9741f233e7e27bb71e0807108`
-**Scope:** exact-HEAD local evidence only; no provider, deployment, DNS or production claim is inferred.
+**Snapshot:** 2026-12-06
+**Code SHA:** `cbb66114bd90bc330cef8d3ad659fcc311ba01d7` (later commits change documentation only)
+**Scope:** local evidence only. No provider, deployment, DNS or production claim is inferred.
+
+| Level             | Status                                                                    |
+| ----------------- | ------------------------------------------------------------------------- |
+| CODE PASS         | Yes, with the exceptions listed below                                     |
+| LOCAL VERIFIED    | Yes, on throwaway MongoDB 7.0.14 and Redis 7.4.5 (not the compose images) |
+| STAGING VALIDATED | No                                                                        |
+| EXTERNAL          | NOT VALIDATED                                                             |
+| PRODUCTION        | BLOCKED                                                                   |
 
 ## Local gates
 
-| Gate                          | Status                | Evidence                                                                                                                          | Owner / next action                                                                             |
-| ----------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Frozen dependency install     | PASS                  | `pnpm install --frozen-lockfile` — exit 0                                                                                         | Engineering / repeat in CI                                                                      |
-| Prettier format check         | FAIL (metadata scope) | `pnpm format:check` — exit 1; 7 untracked planning/session files are unformatted; no product source named                         | Engineering / exclude generated planning/session artifacts or format only tracked product files |
-| ESLint                        | PASS                  | `pnpm lint` — exit 0                                                                                                              | Engineering                                                                                     |
-| TypeScript                    | PASS                  | `pnpm typecheck` — all workspace checks passed                                                                                    | Engineering                                                                                     |
-| Workspace tests               | PASS                  | `pnpm test` — 5 admin files/14 tests, 31 API files/175 tests, 15 storefront files/51 tests                                        | Engineering                                                                                     |
-| Build                         | BLOCKED               | `pnpm build` compiled API/admin/storefront, then Next.js stopped with `SecurityFatalError` for a known vulnerable Next.js version | Engineering / upgrade Next.js in a separate approved change                                     |
-| Production dependency audit   | FAIL                  | `pnpm audit:prod` — 20 vulnerabilities: 12 moderate, 7 high, 1 critical                                                           | Engineering / patch dependency ranges and rerun                                                 |
-| API E2E with Docker           | NOT RUN               | No external infrastructure evidence captured in this snapshot                                                                     | Engineering / run `pnpm infra:up && pnpm test:e2e && pnpm infra:down`                           |
-| Browser/device release checks | NOT RUN               | No current exact-HEAD browser evidence                                                                                            | QA / run supported Playwright projects                                                          |
+| Gate                         | Status                 | Evidence                                                                                                                                                                                  |
+| ---------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frozen install               | PASS                   | `pnpm install --frozen-lockfile`                                                                                                                                                          |
+| Format                       | PASS for tracked files | `pnpm format:check` still names untracked session folders                                                                                                                                 |
+| Lint, typecheck              | PASS                   | `pnpm lint`, `pnpm typecheck`                                                                                                                                                             |
+| Unit and component tests     | PASS                   | admin 22/22, API 240/240, storefront 63/63                                                                                                                                                |
+| API E2E                      | PASS                   | 74/74                                                                                                                                                                                     |
+| Build                        | PASS                   | `pnpm build`                                                                                                                                                                              |
+| Dependency audit             | 2 moderate             | `minimatch` through lint tooling; no high or critical                                                                                                                                     |
+| AI service                   | PASS                   | ruff clean; pytest 204/204                                                                                                                                                                |
+| Advisor evaluation           | PASS                   | routes 62/62, tools 45/45, refusals without tool calls 12/12, products from evidence 23/23, prices from evidence 8/8                                                                      |
+| Knowledge routing evaluation | PASS                   | 15/15                                                                                                                                                                                     |
+| Local retrieval evaluation   | PASS                   | 12 cases, provider calls 0                                                                                                                                                                |
+| Recommendation evaluation    | PASS                   | sellable 1347/1347, unique 324/324, inside constraints 1347/1347 (synthetic catalog)                                                                                                      |
+| Browser                      | PARTIAL                | Chromium build 1228 instead of the pinned 1248: 21 passed, 1 skipped (live provider), 1 failed (`reducedMotion` duration reported as `1e-05s`). Firefox, WebKit, visual snapshots not run |
+| CI on this SHA               | NOT RUN                | Branch is not pushed                                                                                                                                                                      |
 
-## AI/RAG gates
+## External gates
 
-| Gate                         | Status        | Evidence                                                          | Boundary                              |
-| ---------------------------- | ------------- | ----------------------------------------------------------------- | ------------------------------------- |
-| AI service formatting/lint   | PASS          | `uv run ruff format --check .` and `uv run ruff check .` — exit 0 | Provider-free                         |
-| AI service tests             | PASS          | `uv run pytest -q` — 150 passed                                   | Provider calls 0                      |
-| Product Advisor evaluator    | PASS          | 62/62; route/tool accuracy 1.0; provider calls 0                  | Offline deterministic evaluation only |
-| Knowledge evaluator          | PASS          | 15/15; route/source/query accuracy 1.0; provider calls 0          | Offline deterministic evaluation only |
-| Provider-on staging canary   | NOT VALIDATED | No current provider account, budget, or callback evidence         | Provider remains disabled             |
-| Semantic Atlas Vector Search | NOT VALIDATED | No Atlas index/profile/latency/cost/recovery evidence             | Production RAG remains gated          |
-
-## Staging and production evidence
-
-| Area                    | Status        | Missing evidence                                                              |
-| ----------------------- | ------------- | ----------------------------------------------------------------------------- |
-| Staging exact SHA/flags | NOT VALIDATED | Current deployed SHA and effective flags from deployment control plane        |
-| SePay Test mode         | NOT VALIDATED | Real Test-mode account, public HTTPS callback and authentic delivered webhook |
-| Email/recovery          | NOT VALIDATED | Provider, sender/domain, mailbox delivery and retry evidence                  |
-| OAuth                   | NOT VALIDATED | Provider credentials, callback domains and ID-token verification evidence     |
-| Monitoring/alerts       | NOT VALIDATED | Alert sink, owner, receipt and SLO evidence                                   |
-| MongoDB backup/restore  | NOT VALIDATED | Restore rehearsal with measured RPO/RTO                                       |
-| Redis recovery          | NOT VALIDATED | Recovery rehearsal with measured RPO/RTO                                      |
-| Production release      | BLOCKED       | Build/security audit plus high external gates remain open                     |
+| Area                                                            | Status        | Missing evidence                                       |
+| --------------------------------------------------------------- | ------------- | ------------------------------------------------------ |
+| Staging exact SHA and flags                                     | NOT VALIDATED | Deployment control plane record                        |
+| Alternate (Cloudflare) endpoints                                | NOT VALIDATED | Header, origin, `noindex` and data isolation inventory |
+| Provider-on advisor                                             | NOT VALIDATED | Approved campaign, budget, grounding, latency          |
+| Atlas Vector Search                                             | NOT VALIDATED | Index, latency, recall, cost, recovery                 |
+| SePay Test mode                                                 | NOT VALIDATED | Delivered callback over public HTTPS                   |
+| Email, OAuth                                                    | NOT VALIDATED | Provider credentials and delivery evidence             |
+| Monitoring, backup/restore, Redis recovery, rollback            | NOT VALIDATED | Owner, receipt, RPO/RTO, rehearsal                     |
+| Screen reader, device, capacity, privacy and retention approval | NOT VALIDATED | Owner sign-off                                         |
 
 ## Decision
 
-This is a **local staging candidate**, not a production-ready release. Payment, AI provider and semantic RAG flags stay fail-closed. Historical Phase 5/6 reports remain historical evidence and are not current deployment proof.
+A local staging candidate, not a production release. Payment, provider and semantic retrieval
+flags stay fail-closed. Next owner action: push for CI, then work through the
+[staging checklist](../operations/staging-readiness-checklist.md).
+
+Review of this branch was a self-review by its author; no independent reviewer ran.
