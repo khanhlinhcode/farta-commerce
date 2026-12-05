@@ -32,6 +32,7 @@ from app.schemas.chat import (
     KnowledgeToolResponse,
     ProductReference,
     ProductVariant,
+    RecommendationResult,
     ToolAvailabilityResolution,
     ToolResponse,
 )
@@ -2277,3 +2278,49 @@ def test_tool_registry_is_fixed_and_arguments_are_strict() -> None:
                 "$where": "unsafe",
             }
         )
+
+
+async def test_provider_complete_look_keeps_outfit_slots_from_tool_evidence() -> None:
+    class LookCommerce(FakeCommerce):
+        async def complete_look(self, _arguments) -> ToolResponse:
+            return ToolResponse(
+                tool="complete_look",
+                products=[PRODUCT],
+                recommendations=[
+                    RecommendationResult(
+                        product=PRODUCT,
+                        slot="TOP",
+                        score=5,
+                        reason_codes=["AVAILABLE"],
+                        evidence_codes=["PUBLIC_ACTIVE_PRODUCT"],
+                        availability="IN_STOCK",
+                        source="CONTENT",
+                    )
+                ],
+            )
+
+    model = two_step_model(
+        "complete_look",
+        {"occasion": "work"},
+        {
+            "message": "Mẫu áo này hợp để đi làm.",
+            "product_slugs": [PRODUCT.slug],
+            "availability_claims": [],
+            "citation_ids": [],
+            "requires_clarification": False,
+        },
+    )
+    executor = AgentExecutor(Settings(), LookCommerce(), models=[model])
+
+    result = await executor.execute(request("Phối đồ đi làm"))
+
+    assert result.status == "completed", result.error
+    assert [(item.product_slug, item.slot) for item in result.outfit] == [(PRODUCT.slug, "TOP")]
+
+
+def test_provider_instructions_forbid_body_and_fit_claims() -> None:
+    instructions = AgentExecutor(Settings(), FakeCommerce(), models=[])._instructions(
+        "complete_look"
+    )
+
+    assert "số đo" in instructions and "vừa vặn" in instructions

@@ -836,6 +836,7 @@ class AgentExecutor:
             "từ search_products hoặc lịch sử hội thoại. Không viết số lượng tồn kho, SKU hay "
             "ledger. Dùng cụm 'còn hàng', 'sắp hết' hoặc 'hết hàng' tương ứng chính xác với "
             "IN_STOCK, LOW_STOCK hoặc OUT_OF_STOCK trong evidence. "
+            "Không suy đoán số đo cơ thể và không bảo đảm sản phẩm sẽ vừa vặn. "
             "Nếu thiếu dữ kiện, đặt một câu hỏi làm rõ. Trả lời ngắn gọn bằng tiếng Việt."
             + citation_policy
             + catalog_search_policy
