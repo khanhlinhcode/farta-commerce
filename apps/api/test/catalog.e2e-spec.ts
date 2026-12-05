@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { User, type UserDocument } from "../src/auth/schemas/user.schema";
 import { PasswordService } from "../src/auth/services/password.service";
 import { configureHttpApplication } from "../src/configure-http-app";
+import { RecommendationsService } from "../src/recommendations/recommendations.service";
 import { InventoryService } from "../src/inventory/inventory.service";
 
 const adminOrigin = "http://localhost:5173";
@@ -417,6 +418,38 @@ describe("Phase 2 catalog and inventory", () => {
       available: 0,
     });
   }, 30_000);
+
+  it("counts co-purchases only across enough confirmed orders", async () => {
+    const anchor = new Types.ObjectId();
+    const often = new Types.ObjectId();
+    const rare = new Types.ObjectId();
+    const unpaid = new Types.ObjectId();
+    const order = (status: string, ...products: Types.ObjectId[]) => ({
+      orderCode: new Types.ObjectId().toString(),
+      idempotencyRecordId: new Types.ObjectId(),
+      status,
+      createdAt: new Date(),
+      items: [anchor, ...products].map((productId) => ({ productId })),
+    });
+    await mongo.db
+      ?.collection("orders")
+      .insertMany([
+        order("CONFIRMED", often, often, rare),
+        order("DELIVERED", often, rare),
+        order("COMPLETED", often),
+        order("CANCELLED", unpaid, rare),
+        order("CREATED", unpaid),
+        order("CREATED", unpaid),
+        order("CREATED", unpaid),
+      ]);
+
+    const together = await app
+      .get(RecommendationsService)
+      .boughtTogether(anchor.toString());
+
+    expect([...together]).toEqual([often.toString()]);
+    await mongo.db?.collection("orders").deleteMany({});
+  });
 
   it("publishes only after invariants pass and exposes a safe public read model", async () => {
     await admin

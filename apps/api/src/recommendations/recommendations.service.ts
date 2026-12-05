@@ -1,9 +1,16 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
+import { InjectModel } from "@nestjs/mongoose";
 import type { AiAvailability, AiProductReference } from "@farta/types";
+import { Types, type Model } from "mongoose";
+
+import { Order, type OrderDocument } from "../orders/schemas/order.schema";
 
 import { ProductsService } from "../products/products.service";
 import { composeOutfit } from "./outfit-ranking";
-import { rankRecommendations } from "./recommendation-ranking";
+import {
+  boostCoPurchased,
+  rankRecommendations,
+} from "./recommendation-ranking";
 import {
   SELLABLE_AVAILABILITY,
   type RecommendationCandidate,
@@ -11,12 +18,65 @@ import {
   type RecommendationResult,
 } from "./recommendation.types";
 
+// Fewer orders than this is noise, and could point at one person's basket.
+const MINIMUM_SHARED_ORDERS = 3;
+const PURCHASED_STATUSES = [
+  "CONFIRMED",
+  "PACKING",
+  "SHIPPING",
+  "DELIVERED",
+  "COMPLETED",
+];
+
 @Injectable()
 export class RecommendationsService {
+  private readonly logger = new Logger(RecommendationsService.name);
+
   constructor(
     @Inject(ProductsService)
     private readonly products: ProductsService,
+    @InjectModel(Order.name)
+    private readonly orders: Model<OrderDocument>,
   ) {}
+
+  /**
+   * Product ids bought in the same order as the anchor. Reads product ids and
+   * counts only: no customer, session or contact data.
+   */
+  async boughtTogether(productId: string): Promise<Set<string>> {
+    try {
+      const anchor = new Types.ObjectId(productId);
+      const rows = await this.orders.aggregate<{ _id: Types.ObjectId }>([
+        {
+          $match: {
+            status: { $in: PURCHASED_STATUSES },
+            "items.productId": anchor,
+          },
+        },
+        // simplified: scans the latest 500 matching orders on request;
+        // precompute the counts once order volume makes this slow.
+        { $sort: { createdAt: -1 } },
+        { $limit: 500 },
+        { $unwind: "$items" },
+        {
+          $group: { _id: { order: "$_id", product: "$items.productId" } },
+        },
+        { $group: { _id: "$_id.product", shared: { $sum: 1 } } },
+        {
+          $match: {
+            _id: { $ne: anchor },
+            shared: { $gte: MINIMUM_SHARED_ORDERS },
+          },
+        },
+      ]);
+      return new Set(rows.map((row) => row._id.toString()));
+    } catch (error) {
+      this.logger.warn(
+        `RECOMMENDATION_BEHAVIOR_UNAVAILABLE ${error instanceof Error ? error.name : ""}`,
+      );
+      return new Set();
+    }
+  }
 
   async getRecommendations(
     context: RecommendationContext,
@@ -50,16 +110,20 @@ export class RecommendationsService {
         ),
       );
     }
-    return strip(
-      rankRecommendations(
-        {
-          ...context,
-          ...(anchor ? { productId: anchor.id } : {}),
-          ...(category ? { category } : {}),
-        },
-        candidates,
-      ),
+    const ranked = rankRecommendations(
+      {
+        ...context,
+        ...(anchor ? { productId: anchor.id } : {}),
+        ...(category ? { category } : {}),
+        // Rank the whole window first so a boost is not cut off by the limit.
+        limit: 20,
+      },
+      candidates,
     );
+    const together = anchor
+      ? await this.boughtTogether(anchor.id)
+      : new Set<string>();
+    return strip(boostCoPurchased(ranked, together).slice(0, context.limit));
   }
 }
 

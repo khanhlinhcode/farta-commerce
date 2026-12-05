@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { rankRecommendations } from "./recommendation-ranking";
+import {
+  boostCoPurchased,
+  rankRecommendations,
+} from "./recommendation-ranking";
 import type { RecommendationCandidate } from "./recommendation.types";
 
 const product = (
@@ -63,5 +66,45 @@ describe("rankRecommendations", () => {
         "QUERY_MATCH",
       ]),
     );
+  });
+});
+
+describe("boostCoPurchased", () => {
+  const result = (id: string, score: number) => ({
+    product: {
+      id,
+      slug: id,
+      name: id,
+      shortDescription: null,
+      imageUrl: null,
+      priceVnd: 1,
+      maxPriceVnd: 1,
+      availability: "IN_STOCK" as const,
+      variants: [],
+    },
+    score,
+    reasons: [],
+    reasonCodes: [],
+    evidenceCodes: [],
+    availability: "IN_STOCK" as const,
+    source: "CONTENT" as const,
+  });
+
+  it("lifts products bought together and marks them hybrid", () => {
+    const ranked = boostCoPurchased(
+      [result("a", 4), result("b", 4)],
+      new Set(["b"]),
+    );
+
+    expect(ranked.map((r) => [r.product.id, r.source])).toEqual([
+      ["b", "HYBRID"],
+      ["a", "CONTENT"],
+    ]);
+  });
+
+  it("keeps the content order when there is not enough behavior", () => {
+    const content = [result("a", 4), result("b", 4)];
+
+    expect(boostCoPurchased(content, new Set())).toEqual(content);
   });
 });

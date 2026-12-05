@@ -127,3 +127,18 @@ export function rankRecommendations(
       }),
     );
 }
+
+/** Lifts content results that shoppers also bought with the anchor product. */
+export function boostCoPurchased(
+  results: ReadonlyArray<RecommendationResult>,
+  boughtTogether: ReadonlySet<string>,
+): RecommendationResult[] {
+  // Array sort is stable, so ties keep the content order.
+  return results
+    .map((result) =>
+      boughtTogether.has(result.product.id)
+        ? { ...result, score: result.score + 5, source: "HYBRID" as const }
+        : result,
+    )
+    .sort((left, right) => right.score - left.score);
+}
