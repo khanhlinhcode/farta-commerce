@@ -13,6 +13,8 @@ export function buildDatabaseOptions(
     uri,
     serverSelectionTimeoutMS: 5_000,
     autoIndex: !isDeployedEnvironment(appEnvironment),
+    // Not a safeguard: verified that Mongoose ignores this as a connection
+    // option. Operator injection is stopped by the whitelisting ValidationPipe.
     sanitizeFilter: true,
   };
 
