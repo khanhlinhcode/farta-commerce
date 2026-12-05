@@ -11,7 +11,8 @@ Local signed fixtures exercise application verification and persistence, but do 
 Inject these keys from the staging secret manager; do not put values in `.env.example`, Git, tickets, screenshots, or chat:
 
 - `SEPAY_ENABLED=true` (staging only; production enablement requires separate explicit approval)
-- `SEPAY_BANK_NAME` — exact configured bank/gateway name
+- `SEPAY_BANK_NAME` — SePay's gateway short name, as sent in the webhook `gateway` field and
+  accepted by VietQR (for example `MBBank`). Casing and spaces are ignored when matching.
 - `SEPAY_ACCOUNT_NUMBER` — exact receiving account number, 6–34 digits
 - `SEPAY_ACCOUNT_HOLDER` — exact account holder display value
 - `SEPAY_WEBHOOK_SECRET` — random secret with at least 32 characters
@@ -24,6 +25,8 @@ The staging deployment must also provide the normal API, MongoDB, Redis, JWT, CS
 
 1. Create or select a SePay Test-mode receiving account owned by the staging operator.
 2. Copy the bank name, account number, and account holder exactly into the staging secret manager. Do not normalize values manually after recording them.
+   The payment reference is the order code without dashes. Set the SePay dashboard payment-code
+   pattern to match it; the former `SEPAY_PAYMENT_CODE_PREFIX` setting no longer exists.
 3. Configure the provider callback to the public HTTPS endpoint `POST https://<staging-api-host>/api/v1/webhooks/sepay`.
 4. Ensure the callback forwards the raw JSON body unchanged and preserves `x-sepay-signature` and `x-sepay-timestamp`.
 5. Confirm the staging API has synchronized indexes before testing. The unique provider event index is required for replay and concurrent-delivery safety.

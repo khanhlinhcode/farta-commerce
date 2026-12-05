@@ -3,6 +3,22 @@
 Fill one copy per candidate. A box is ticked only with an evidence record
 ([template](external-evidence-template.md)) for the exact SHA. Unticked means `NOT VALIDATED`.
 
+## Deploy order (mandatory)
+
+1. API (`farta-api`), then indexes (below), then health.
+2. AI service (`farta-ai`).
+3. Storefront and admin.
+
+The new admin sends fields the previous API rejects (`forbidNonWhitelisted`), and the new AI
+service calls tool routes the previous API does not have. Roll back in the reverse order.
+
+## Existing data
+
+- [ ] No stored RAG chunk has a `canonicalPath` with `?`, `#`, `%` or non-ASCII characters
+      (the new gateway rejects such a citation and the whole chat reply fails).
+- [ ] Media without recorded rights **stays publicly visible**. An operator records rights
+      (re-running the staging sample seed does it for its own assets) before production.
+
 ## Build and configuration
 
 - [ ] Candidate SHA and deployed build SHA match.
@@ -10,8 +26,8 @@ Fill one copy per candidate. A box is ticked only with an evidence record
 - [ ] HTTPS, exact `TRUST_PROXY_HOPS`, secure cookies, CSP, `noindex`.
 - [ ] Alternate hostnames (preview, `workers.dev`) have identical headers, origin policy,
       `noindex` and data isolation.
-- [ ] `pnpm --filter @farta/api indexes:staging` preview reviewed and applied (includes
-      `order_item_product_time`).
+- [ ] `pnpm --filter @farta/api indexes:staging` preview reviewed and applied **before traffic**
+      (includes `order_item_product_time`).
 
 ## Health
 

@@ -14,6 +14,10 @@ rollback evidence.
 Switching providers off does **not** disable the advisor: it answers deterministically. Use
 `AI_ENABLED=false` to stop it.
 
+## Order
+
+Roll back storefront/admin first, then the AI service, then the API.
+
 ## Data compatibility when going back
 
 - Carts marked `EXPIRED` stay expired; older code ignores them.
